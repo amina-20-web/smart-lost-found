@@ -17,6 +17,7 @@ from app.schemas.item import (
     ItemResponse
 )
 from app.services.item_service import ItemService
+from app.services.matching_service import process_matching_for_item_id
 
 router = APIRouter(
     prefix="/api/items",
@@ -44,6 +45,8 @@ def create_item(
     
     # Envoi asynchrone de l'événement pour ne pas ralentir la réponse HTTP
     background_tasks.add_task(publish_item_created, new_item)
+    # Exécution asynchrone de l'algorithme de matching intelligent
+    background_tasks.add_task(process_matching_for_item_id, new_item.id)
     
     return new_item
 

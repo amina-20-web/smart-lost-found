@@ -13,7 +13,7 @@ import { BrowserRouter, Routes, Route, Link, NavLink, useParams, useNavigate } f
 import {
   Search, Package, Bell, Home, ChevronDown, Sparkles,
   Cpu, Zap, Shield, ArrowRight, ExternalLink, Activity,
-  CheckCircle2, ArrowUpRight, Plus, Layers
+  CheckCircle2, ArrowUpRight, Plus, Layers, LogOut, LogIn, UserCheck
 } from 'lucide-react';
 
 import NotificationBell from './components/NotificationBell.jsx';
@@ -21,7 +21,10 @@ import ToastContainer, { useToasts } from './components/ToastNotification.jsx';
 import NotificationsPage from './pages/NotificationsPage.jsx';
 import ItemsPage from './pages/ItemsPage.jsx';
 import CreateItemPage from './pages/CreateItemPage.jsx';
+import RegisterPage from './pages/RegisterPage.jsx';
+import LoginPage from './pages/LoginPage.jsx';
 
+import authService from './services/authService.js';
 import {
   markAsRead,
   markAllAsRead,
@@ -312,8 +315,8 @@ const Navbar = ({
   unreadCount,
   onMarkRead,
   onMarkAllRead,
-  userId,
-  onUserChange,
+  currentUser,
+  onLogout,
 }) => {
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -431,21 +434,71 @@ const Navbar = ({
             onMarkAllRead={onMarkAllRead}
           />
 
-          {/* Sélecteur Utilisateur Stylisé */}
-          <div className="slf-user-selector" title="Changer d'utilisateur pour la démo">
-            <div className="slf-user-avatar">{userId}</div>
-            <select
-              value={userId}
-              onChange={(e) => onUserChange(Number(e.target.value))}
-            >
-              {USER_OPTIONS.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown size={13} color="#94A3B8" />
-          </div>
+          {/* Espace Utilisateur : Profil connecté OU Boutons Connexion / Inscription */}
+          {currentUser ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+              <div className="slf-user-selector" style={{ cursor: 'default' }} title={`Connecté : ${currentUser.email}`}>
+                <div className="slf-user-avatar">
+                  {currentUser.full_name?.charAt(0).toUpperCase() || 'U'}
+                </div>
+                <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
+                  {currentUser.full_name?.split(' ')[0]}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={onLogout}
+                title="Se déconnecter"
+                style={{
+                  border: 'none',
+                  background: '#F1F5F9',
+                  color: '#64748B',
+                  padding: '0.35rem 0.65rem',
+                  borderRadius: '999px',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  transition: 'background 0.15s ease',
+                }}
+              >
+                <LogOut size={13} />
+                <span>Sortir</span>
+              </button>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+              <Link
+                to="/login"
+                style={{
+                  color: '#4F46E5',
+                  fontSize: '0.84rem',
+                  fontWeight: 700,
+                  textDecoration: 'none',
+                  padding: '0.35rem 0.65rem',
+                }}
+              >
+                Connexion
+              </Link>
+              <Link
+                to="/register"
+                style={{
+                  background: '#EEF2FF',
+                  color: '#4F46E5',
+                  fontSize: '0.82rem',
+                  fontWeight: 700,
+                  textDecoration: 'none',
+                  padding: '0.38rem 0.85rem',
+                  borderRadius: '999px',
+                  border: '1px solid #C7D2FE',
+                }}
+              >
+                Inscription
+              </Link>
+            </div>
+          )}
         </div>
       </div>
     </nav>
@@ -729,11 +782,42 @@ const MatchDetailPage = () => {
 //  Composant Racine App
 // ─────────────────────────────────────────────────────────────────
 const App = () => {
-  const [userId, setUserId] = useState(1);
+  const [currentUser, setCurrentUser] = useState(() => authService.getStoredUser());
+  const [userId, setUserId] = useState(() => {
+    const stored = authService.getStoredUser();
+    return stored?.id || 1;
+  });
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const { toasts, addToast, removeToast } = useToasts();
+
+  const handleLoginSuccess = useCallback((user) => {
+    setCurrentUser(user);
+    if (user?.id) {
+      setUserId(user.id);
+      setNotifications([]);
+    }
+    addToast({
+      id: Date.now(),
+      title: 'Connexion réussie',
+      message: `Bienvenue ${user.full_name || user.email} !`,
+      score: 100,
+    });
+  }, [addToast]);
+
+  const handleLogout = useCallback(() => {
+    authService.logout();
+    setCurrentUser(null);
+    setUserId(1);
+    setNotifications([]);
+    addToast({
+      id: Date.now(),
+      title: 'Session fermée',
+      message: 'Vous avez été déconnecté avec succès.',
+      score: 50,
+    });
+  }, [addToast]);
 
   // Mise à jour continue via polling (toutes les 5 secondes)
   const handleNotificationsUpdate = useCallback((data) => {
@@ -784,13 +868,6 @@ const App = () => {
     }
   }, [userId]);
 
-  const handleUserChange = useCallback((newId) => {
-    setUserId(newId);
-    setNotifications([]);
-    setLoading(true);
-    setError(null);
-  }, []);
-
   return (
     <BrowserRouter>
       {/* Barre de navigation moderne */}
@@ -799,8 +876,8 @@ const App = () => {
         unreadCount={unreadCount}
         onMarkRead={handleMarkRead}
         onMarkAllRead={handleMarkAllRead}
-        userId={userId}
-        onUserChange={handleUserChange}
+        currentUser={currentUser}
+        onLogout={handleLogout}
       />
 
       {/* Routes de l'application */}
@@ -809,6 +886,14 @@ const App = () => {
           <Route
             path="/"
             element={<HomePage notifications={notifications} unreadCount={unreadCount} />}
+          />
+          <Route
+            path="/login"
+            element={<LoginPage onLoginSuccess={handleLoginSuccess} />}
+          />
+          <Route
+            path="/register"
+            element={<RegisterPage onRegisterSuccess={handleLoginSuccess} />}
           />
           <Route
             path="/items"

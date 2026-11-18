@@ -136,13 +136,19 @@ services:
     restart: unless-stopped
     environment:
       # Surcharger les URIs des routes pour pointer vers les conteneurs Docker
+      NOTIFICATION_SERVICE_URI: http://notification-service:8083
+      ITEM_SERVICE_URI: http://item-service:8000
       SPRING_CLOUD_GATEWAY_ROUTES_0_URI: http://notification-service:8083
+      SPRING_CLOUD_GATEWAY_ROUTES_1_URI: http://item-service:8000
+      SPRING_CLOUD_GATEWAY_ROUTES_2_URI: http://item-service:8000
       JAVA_OPTS: "-Xms128m -Xmx256m -XX:+UseContainerSupport"
     ports:
       - "${API_GATEWAY_PORT:-8080}:8080"
     depends_on:
       notification-service:
         condition: service_healthy
+      item-service:
+        condition: service_started
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8080/actuator/health || exit 1"]
       interval: 15s
