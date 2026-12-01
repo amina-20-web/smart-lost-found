@@ -7,6 +7,7 @@ import com.smartlostfound.Matching.entity.Item;
 import com.smartlostfound.Matching.service.MatchingService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -39,6 +40,8 @@ public class ItemCreatedConsumer {
             ItemCreatedEvent event;
             if (rawPayload instanceof ItemCreatedEvent typedEvent) {
                 event = typedEvent;
+            } else if (rawPayload instanceof Message amqpMessage) {
+                event = objectMapper.readValue(amqpMessage.getBody(), ItemCreatedEvent.class);
             } else if (rawPayload instanceof byte[] bytes) {
                 event = objectMapper.readValue(bytes, ItemCreatedEvent.class);
             } else if (rawPayload instanceof String str) {

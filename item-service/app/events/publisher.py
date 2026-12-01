@@ -43,6 +43,7 @@ def publish_item_created(item: Item) -> bool:
             "eventType": "ItemCreated",
             "itemId": item.id,
             "userId": item.user_id,
+            "title": item.title,
             "type": str(item.type.value if hasattr(item.type, "value") else item.type),
             "category": item.category,
             "color": item.color,
@@ -50,7 +51,7 @@ def publish_item_created(item: Item) -> bool:
             "description": item.description,
             "date": item.date.isoformat() if hasattr(item.date, "isoformat") else str(item.date),
             "status": str(item.status.value if hasattr(item.status, "value") else item.status),
-            "createdAt": item.created_at.isoformat() if item.created_at else None
+            "createdAt": item.created_at.replace(microsecond=0).isoformat() if item.created_at else None
         }
 
         # Connexion à CloudAMQP

@@ -126,7 +126,7 @@ const MatchDetailPage = () => {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#64748B', fontSize: '0.82rem' }}>
-            <Calendar size={14} /> Date signalée : <strong style={{ color: '#0F172A' }}>{item.date || 'Non daté'}</strong>
+            <Calendar size={14} /> Date signalée : <strong style={{ color: '#0F172A' }}>{item.eventDate || item.date || 'Non daté'}</strong>
           </div>
 
           {item.description && (

@@ -402,6 +402,9 @@ const CreateItemPage = ({ userId }) => {
             <div style={{ background: '#F1F5F9', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '0.85rem 1rem', fontSize: '0.8rem', color: '#475569', marginBottom: '1.75rem' }}>
               💡 <strong>Action distribuée :</strong> Cette déclaration sera associée à votre compte <strong>Utilisateur #{userId}</strong>.
               Dès la validation, l'événement sera publié sur <strong>CloudAMQP</strong> pour comparaison immédiate.
+              <div style={{ marginTop: '0.35rem', color: '#64748B' }}>
+                ℹ️ Le moteur ignore les auto-correspondances d’un même compte : utilisez par exemple <strong>Utilisateur #1</strong> (objet perdu) et <strong>Utilisateur #2</strong> (objet trouvé) pour déclencher un match.
+              </div>
             </div>
 
             {/* Bouton de Soumission */}
