@@ -8,6 +8,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
+import java.util.Locale;
+
 /**
  * Consommateur unique RabbitMQ pour les événements de correspondance.
  * Écoute la queue "notification.match.queue" et enregistre automatiquement
@@ -28,18 +30,23 @@ public class MatchEventConsumer {
         log.info("[RabbitMQ] MatchFoundEvent reçu : userId={}, lostItemId={}, foundItemId={}, score={}%",
                 event.getUserId(), event.getLostItemId(), event.getFoundItemId(), event.getScore());
 
-        String title = (event.getItemTitle() != null && !event.getItemTitle().isBlank())
-                ? event.getItemTitle()
-                : "votre objet";
+        String message;
+        if (event.getMessage() != null && !event.getMessage().isBlank()) {
+            message = event.getMessage();
+        } else {
+            String title = (event.getItemTitle() != null && !event.getItemTitle().isBlank())
+                    ? event.getItemTitle()
+                    : "votre objet";
 
-        String location = (event.getLocation() != null && !event.getLocation().isBlank())
-                ? " à " + event.getLocation()
-                : "";
+            String location = (event.getLocation() != null && !event.getLocation().isBlank())
+                    ? " à " + event.getLocation()
+                    : "";
 
-        double scoreValue = event.getScore() != null ? event.getScore() : 0.0;
+            double scoreValue = event.getScore() != null ? event.getScore() : 0.0;
 
-        String message = String.format("Correspondance trouvée à %.1f%% pour '%s'%s",
-                scoreValue, title, location);
+            message = String.format(Locale.US, "Correspondance trouvée à %.1f%% pour '%s'%s",
+                    scoreValue, title, location);
+        }
 
         notificationService.createNotification(
                 event.getUserId(),

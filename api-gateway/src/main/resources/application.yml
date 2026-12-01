@@ -3,22 +3,39 @@ spring:
     name: api-gateway
   cloud:
     gateway:
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
       routes:
-        - id: notification-service
-          uri: http://localhost:8083
-          predicates:
-            - Path=/api/notifications/**
-          filters:
-            - StripPrefix=0
         - id: item-service
-          uri: http://localhost:8000
+          uri: ${ITEM_SERVICE_URI:http://localhost:8000}
           predicates:
             - Path=/api/items/**
           filters:
             - StripPrefix=0
 
+        - id: matching-service
+          uri: ${MATCHING_SERVICE_URI:http://localhost:8082}
+          predicates:
+            - Path=/api/matching/**
+          filters:
+            - StripPrefix=0
+
+        - id: matching-service-matches
+          uri: ${MATCHING_SERVICE_URI:http://localhost:8082}
+          predicates:
+            - Path=/api/matches/**
+          filters:
+            - RewritePath=/api/matches(?<segment>/?.*), /api/matching/matches${segment}
+
+        - id: notification-service
+          uri: ${NOTIFICATION_SERVICE_URI:http://localhost:8083}
+          predicates:
+            - Path=/api/notifications/**
+          filters:
+            - StripPrefix=0
+
 server:
-  port: ${PORT:8080}
+  port: ${PORT:8085}
 
 management:
   endpoints:
