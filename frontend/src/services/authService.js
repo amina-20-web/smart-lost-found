@@ -6,7 +6,8 @@
 
 import axios from 'axios';
 
-const BASE_URL = (import.meta.env.VITE_AUTH_API_URL || 'http://localhost:8000/api/auth').trim();
+const API_ROOT = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/$/, '');
+const BASE_URL = (import.meta.env.VITE_AUTH_API_URL || `${API_ROOT}/api/auth`).trim();
 
 const api = axios.create({
   baseURL: BASE_URL,

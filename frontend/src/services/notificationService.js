@@ -13,8 +13,8 @@ import axios from 'axios';
 //  Configuration Axios
 // ─────────────────────────────────────────────────────────────────
 
-//const BASE_URL = 'http://localhost:8085';
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8085').trim();
+// Passe par l'API Gateway (via proxy Vite / Nginx '/api/notifications' ou VITE_API_BASE_URL)
+const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/$/, '');
 
 const api = axios.create({
   baseURL: `${BASE_URL}/api/notifications`,
@@ -23,6 +23,14 @@ const api = axios.create({
     Accept: 'application/json',
   },
   timeout: 8000, // 8 secondes max par requête
+});
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('slf_token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
 });
 
 // Intercepteur global : log les erreurs réseau en développement

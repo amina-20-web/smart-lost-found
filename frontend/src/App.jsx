@@ -1,19 +1,14 @@
 /**
  * App.jsx — Smart Lost & Found
- * Architecture UI haut de gamme (Linear / Raycast / Apple style)
- * - Barre de navigation flottante et translucide (Glassmorphism)
- * - Hero Section moderne avec Bento Grid en temps réel sur la page d'accueil
- * - Sélecteur d'utilisateur de démonstration stylisé
- * - Polling global centralisé et intégration du Toast
- * - 100% pur JavaScript + CSS
+ * Intégration complète : Auth JWT + Items Service + Matching Service + Notification Service
  */
 
 import React, { useState, useCallback, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Link, NavLink, useParams, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Link, NavLink } from 'react-router-dom';
 import {
-  Search, Package, Bell, Home, ChevronDown, Sparkles,
-  Cpu, Zap, Shield, ArrowRight, ExternalLink, Activity,
-  CheckCircle2, ArrowUpRight, Plus, Layers, LogOut, LogIn, UserCheck
+  Search, Package, Bell, Home, Sparkles,
+  Cpu, ArrowRight, Activity,
+  ArrowUpRight, Plus, Layers, LogOut
 } from 'lucide-react';
 
 import NotificationBell from './components/NotificationBell.jsx';
@@ -21,6 +16,9 @@ import ToastContainer, { useToasts } from './components/ToastNotification.jsx';
 import NotificationsPage from './pages/NotificationsPage.jsx';
 import ItemsPage from './pages/ItemsPage.jsx';
 import CreateItemPage from './pages/CreateItemPage.jsx';
+import MatchesPage from './pages/MatchesPage.jsx';
+import MatchingDashboardPage from './pages/MatchingDashboardPage.jsx';
+import MatchDetailPage from './pages/MatchDetailPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 
@@ -39,22 +37,22 @@ const APP_CSS = `
     position: sticky;
     top: 0;
     z-index: 1000;
-    background: rgba(255, 255, 255, 0.82);
+    background: rgba(255, 255, 255, 0.85);
     backdrop-filter: blur(16px) saturate(180%);
     -webkit-backdrop-filter: blur(16px) saturate(180%);
     border-bottom: 1px solid rgba(226, 232, 240, 0.75);
-    padding: 0.65rem 0;
+    padding: 0.75rem 0;
     transition: all 0.2s ease;
   }
   .slf-navbar-glass.scrolled {
-    background: rgba(255, 255, 255, 0.92);
+    background: rgba(255, 255, 255, 0.94);
     box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.08);
     border-bottom-color: rgba(226, 232, 240, 0.95);
   }
 
   .slf-logo-text {
     font-weight: 800;
-    font-size: 1.15rem;
+    font-size: 1.12rem;
     letter-spacing: -0.03em;
     background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
     -webkit-background-clip: text;
@@ -62,57 +60,39 @@ const APP_CSS = `
     background-clip: text;
   }
 
-  /* ── Liens de Navigation avec Indicateur Actif ── */
+  /* ── Liens de Navigation ── */
   .slf-nav-item {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    padding: 0.4rem 0.85rem;
-    border-radius: 10px;
-    font-size: 0.875rem;
+    padding: 0.42rem 0.8rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
     font-weight: 600;
-    color: #64748B;
+    color: #475569;
     text-decoration: none;
-    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-    white-space: nowrap;
-    position: relative;
+    transition: all 0.15s ease;
   }
   .slf-nav-item:hover {
+    background: #F1F5F9;
     color: #0F172A;
-    background: rgba(241, 245, 249, 0.8);
   }
   .slf-nav-item.active {
-    color: #4F46E5;
     background: #EEF2FF;
+    color: #4F46E5;
+    font-weight: 700;
   }
-  .slf-nav-item.disabled {
-    opacity: 0.55;
-    cursor: default;
-    pointer-events: none;
-  }
-
-  .slf-badge-soon {
-    font-size: 0.62rem;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    background: #F1F5F9;
-    color: #94A3B8;
-    border-radius: 999px;
-    padding: 0.1rem 0.45rem;
-  }
-
   .slf-nav-unread-pill {
-    background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
+    background: #EF4444;
     color: #FFFFFF;
-    font-size: 0.65rem;
+    font-size: 0.68rem;
     font-weight: 800;
+    padding: 0.08rem 0.42rem;
     border-radius: 999px;
-    padding: 0.08rem 0.45rem;
-    box-shadow: 0 1px 3px rgba(239, 68, 68, 0.35);
+    line-height: 1.2;
   }
 
-  /* ── Sélecteur d'Utilisateur Stylisé ── */
+  /* ── Badge Utilisateur Connecté ── */
   .slf-user-selector {
     display: flex;
     align-items: center;
@@ -122,7 +102,6 @@ const APP_CSS = `
     border-radius: 999px;
     padding: 0.22rem 0.75rem 0.22rem 0.28rem;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-    cursor: pointer;
     transition: all 0.15s ease;
   }
   .slf-user-selector:hover {
@@ -138,149 +117,104 @@ const APP_CSS = `
     font-weight: 800;
     display: flex; align-items: center; justify-content: center;
   }
-  .slf-user-selector select {
-    border: none;
-    background: transparent;
-    font-family: inherit;
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: #334155;
-    cursor: pointer;
-    outline: none;
-    -webkit-appearance: none;
-    appearance: none;
-  }
 
-  /* ── Hero Section & Bento Grid ── */
+  /* ── Hero & Bento Grid (Page d'Accueil) ── */
   .slf-hero-container {
     max-width: 1180px;
     margin: 0 auto;
-    padding: 4.5rem 1.5rem 5rem;
+    padding: 3.5rem 1.5rem 4.5rem;
+    text-align: center;
   }
   .slf-hero-badge {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    background: rgba(238, 242, 255, 0.9);
+    background: #EEF2FF;
     border: 1px solid #C7D2FE;
+    color: #4338CA;
+    padding: 0.35rem 0.9rem;
     border-radius: 999px;
-    padding: 0.4rem 1rem;
-    font-size: 0.82rem;
+    font-size: 0.78rem;
     font-weight: 700;
-    color: #4F46E5;
-    margin-bottom: 1.75rem;
-    animation: fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    margin-bottom: 1.4rem;
   }
   .slf-badge-pulse-dot {
-    width: 8px; height: 8px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
     background: #4F46E5;
-    animation: dot-pulse 1.8s ease-in-out infinite;
   }
   .slf-hero-headline {
-    font-size: clamp(2.2rem, 5vw, 3.75rem);
+    font-size: clamp(2rem, 4vw, 3rem);
     font-weight: 800;
-    line-height: 1.1;
-    letter-spacing: -0.04em;
     color: #0F172A;
-    margin-bottom: 1.35rem;
-    animation: fade-up 0.6s 0.08s cubic-bezier(0.16, 1, 0.3, 1) both;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    max-width: 780px;
+    margin: 0 auto 1.1rem;
   }
   .slf-hero-gradient-text {
-    background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 55%, #2563EB 100%);
+    background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
   }
   .slf-hero-subtitle {
-    font-size: 1.12rem;
+    font-size: 1.02rem;
     color: #64748B;
-    line-height: 1.65;
-    max-width: 580px;
-    margin-bottom: 2.5rem;
-    animation: fade-up 0.6s 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
+    max-width: 640px;
+    margin: 0 auto 2rem;
+    line-height: 1.6;
   }
   .slf-hero-buttons {
     display: flex;
     align-items: center;
-    gap: 1rem;
+    justify-content: center;
+    gap: 0.9rem;
     flex-wrap: wrap;
-    margin-bottom: 4.5rem;
-    animation: fade-up 0.6s 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+    margin-bottom: 3.5rem;
   }
   .slf-cta-primary {
     display: inline-flex;
     align-items: center;
-    gap: 0.55rem;
-    background: linear-gradient(135deg, #4F46E5 0%, #6366F1 100%);
+    gap: 0.5rem;
+    background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
     color: #FFFFFF;
-    font-weight: 700;
-    font-size: 0.95rem;
-    padding: 0.78rem 1.65rem;
+    padding: 0.75rem 1.4rem;
     border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 700;
     text-decoration: none;
-    box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.4), 0 4px 10px -2px rgba(99, 102, 241, 0.25);
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .slf-cta-primary:hover {
-    color: #FFFFFF;
-    transform: translateY(-2px);
-    box-shadow: 0 14px 30px -4px rgba(99, 102, 241, 0.5);
+    box-shadow: 0 8px 20px -4px rgba(79, 70, 229, 0.4);
   }
   .slf-cta-secondary {
     display: inline-flex;
     align-items: center;
-    gap: 0.55rem;
+    gap: 0.45rem;
     background: #FFFFFF;
-    color: #334155;
-    font-weight: 700;
-    font-size: 0.95rem;
-    padding: 0.78rem 1.45rem;
+    color: #1E293B;
+    border: 1px solid #CBD5E1;
+    padding: 0.75rem 1.35rem;
     border-radius: 12px;
-    border: 1px solid #E2E8F0;
+    font-size: 0.9rem;
+    font-weight: 700;
     text-decoration: none;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-    transition: all 0.2s ease;
   }
-  .slf-cta-secondary:hover {
-    color: #4F46E5;
-    border-color: #C7D2FE;
-    background: #FAFAFE;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
-  }
-
-  /* ── Bento Grid 3 Colonnes ── */
   .slf-bento-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1.25rem;
-    animation: fade-up 0.7s 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-  @media (max-width: 900px) {
-    .slf-bento-grid {
-      grid-template-columns: 1fr;
-    }
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.35rem;
+    text-align: left;
   }
   .slf-bento-card {
-    background: rgba(255, 255, 255, 0.9);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(226, 232, 240, 0.85);
+    background: #FFFFFF;
+    border: 1px solid rgba(226, 232, 240, 0.9);
     border-radius: 20px;
-    padding: 1.65rem;
-    box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.04);
-    transition: all 0.22s ease;
+    padding: 1.5rem;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    position: relative;
-    overflow: hidden;
-  }
-  .slf-bento-card:hover {
-    border-color: #C7D2FE;
-    box-shadow: 0 16px 36px -6px rgba(15, 23, 42, 0.08);
-    transform: translateY(-2px);
+    box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.05);
   }
 
   /* ── Footer ── */
@@ -302,13 +236,8 @@ if (typeof document !== 'undefined' && !document.getElementById('slf-app-styles'
   document.head.appendChild(styleEl);
 }
 
-const USER_OPTIONS = [
-  { id: 1, label: 'Utilisateur #1' },
-  { id: 2, label: 'Utilisateur #2' },
-];
-
 // ─────────────────────────────────────────────────────────────────
-//  Barre de Navigation Flottante & Translucide
+//  Barre de Navigation Unifiée
 // ─────────────────────────────────────────────────────────────────
 const Navbar = ({
   notifications,
@@ -332,32 +261,47 @@ const Navbar = ({
     <nav className={`slf-navbar-glass${isScrolled ? ' scrolled' : ''}`}>
       <div
         style={{
-          maxWidth: 1180,
+          maxWidth: 1240,
           margin: '0 auto',
           padding: '0 1.5rem',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '1.5rem',
+          gap: '1rem',
+          flexWrap: 'wrap',
         }}
       >
-        {/* Logo avec dégradé indigo-violet */}
-        <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', textDecoration: 'none', flexShrink: 0 }}>
+        {/* Logo */}
+        <Link
+          to="/"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.65rem',
+            textDecoration: 'none',
+          }}
+        >
           <div
             style={{
-              width: 34, height: 34, borderRadius: 10,
+              width: 36,
+              height: 36,
+              borderRadius: 10,
               background: 'linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
               boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)',
+              color: '#FFFFFF',
+              flexShrink: 0,
             }}
           >
-            <Sparkles size={17} color="#FFFFFF" />
+            <Bell size={18} />
           </div>
-          <span className="slf-logo-text">Smart Lost & Found</span>
+          <span className="slf-logo-text">Smart Lost &amp; Found</span>
         </Link>
 
         {/* Liens de navigation centraux */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
           <NavLink
             to="/"
             end
@@ -402,11 +346,18 @@ const Navbar = ({
               <span className="slf-nav-unread-pill">{unreadCount}</span>
             )}
           </NavLink>
+
+          <NavLink
+            to="/matching"
+            className={({ isActive }) => `slf-nav-item${isActive ? ' active' : ''}`}
+          >
+            <Sparkles size={15} />
+            <span>Matching</span>
+          </NavLink>
         </div>
 
-        {/* Côté droit : Bouton Déclarer + Cloche + Sélecteur Utilisateur */}
+        {/* Côté droit : Bouton Déclarer + Cloche + Profil / Auth */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexShrink: 0 }}>
-          {/* Bouton Déclarer un objet */}
           <Link
             to="/create-item"
             style={{
@@ -426,7 +377,6 @@ const Navbar = ({
             <Plus size={14} /> Déclarer
           </Link>
 
-          {/* Popover Cloche */}
           <NotificationBell
             notifications={notifications}
             unreadCount={unreadCount}
@@ -434,10 +384,13 @@ const Navbar = ({
             onMarkAllRead={onMarkAllRead}
           />
 
-          {/* Espace Utilisateur : Profil connecté OU Boutons Connexion / Inscription */}
           {currentUser ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-              <div className="slf-user-selector" style={{ cursor: 'default' }} title={`Connecté : ${currentUser.email}`}>
+              <div
+                className="slf-user-selector"
+                style={{ cursor: 'default' }}
+                title={`Connecté : ${currentUser.email}`}
+              >
                 <div className="slf-user-avatar">
                   {currentUser.full_name?.charAt(0).toUpperCase() || 'U'}
                 </div>
@@ -511,25 +464,21 @@ const Navbar = ({
 const HomePage = ({ notifications = [], unreadCount = 0 }) => {
   return (
     <div className="slf-hero-container">
-      {/* Badge animé */}
       <div className="slf-hero-badge">
         <span className="slf-badge-pulse-dot" />
-        <span>Propulsé par IA & Architecture Microservices</span>
+        <span>Propulsé par IA &amp; Architecture Microservices</span>
       </div>
 
-      {/* Titre Impactant */}
       <h1 className="slf-hero-headline">
         Retrouvez vos objets perdus grâce au{' '}
         <span className="slf-hero-gradient-text">matching intelligent.</span>
       </h1>
 
-      {/* Sous-titre doux */}
       <p className="slf-hero-subtitle">
         Une plateforme événementielle asynchrone qui connecte instantanément les déclarations
         d’objets perdus et trouvés grâce à l'analyse sémantique et la distribution temps réel RabbitMQ.
       </p>
 
-      {/* Double Bouton d'action CTA */}
       <div className="slf-hero-buttons">
         <Link to="/notifications" className="slf-cta-primary">
           <Bell size={17} />
@@ -554,7 +503,6 @@ const HomePage = ({ notifications = [], unreadCount = 0 }) => {
         </Link>
       </div>
 
-      {/* Bento Grid 3 Colonnes : Aperçu du système en temps réel */}
       <div className="slf-bento-grid">
         {/* Carte 1 : Détection IA */}
         <div className="slf-bento-card">
@@ -688,89 +636,8 @@ const HomePage = ({ notifications = [], unreadCount = 0 }) => {
               }}
             >
               <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#10B981', display: 'inline-block' }} />
-              <span>Système opérationnel • RabbitMQ & Gateway</span>
+              <span>Système opérationnel • RabbitMQ &amp; Gateway</span>
             </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// ─────────────────────────────────────────────────────────────────
-//  Page de Détail du Match (Route : /matches/:lostItemId/:foundItemId)
-// ─────────────────────────────────────────────────────────────────
-const MatchDetailPage = () => {
-  const { lostItemId, foundItemId } = useParams();
-  const navigate = useNavigate();
-
-  return (
-    <div style={{ maxWidth: 660, margin: '0 auto', padding: '3.5rem 1.5rem 5rem' }}>
-      <div
-        style={{
-          background: 'rgba(255, 255, 255, 0.95)',
-          backdropFilter: 'blur(16px)',
-          border: '1px solid rgba(226, 232, 240, 0.9)',
-          borderRadius: 22,
-          overflow: 'hidden',
-          boxShadow: '0 20px 45px -10px rgba(15, 23, 42, 0.1)',
-        }}
-      >
-        <div
-          style={{
-            background: 'linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%)',
-            padding: '1.75rem 2rem',
-            color: '#FFFFFF',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.35rem' }}>
-            <Zap size={22} />
-            <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: 0 }}>
-              Détail de la Correspondance
-            </h2>
-          </div>
-          <p style={{ fontSize: '0.84rem', color: 'rgba(255, 255, 255, 0.8)', margin: 0 }}>
-            Analyse détaillée de l'événement de matching détecté
-          </p>
-        </div>
-
-        <div style={{ padding: '2rem' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: '1rem', marginBottom: '1.75rem' }}>
-            <div style={{ background: '#EFF6FF', border: '1px solid #DBEAFE', borderRadius: 14, padding: '1.1rem', textAlign: 'center' }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#2563EB', textTransform: 'uppercase' }}>
-                Objet Perdu
-              </div>
-              <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#1E40AF', marginTop: 2 }}>
-                #{lostItemId}
-              </div>
-            </div>
-
-            <div style={{ color: '#94A3B8', fontSize: '1.2rem', fontWeight: 800 }}>↔</div>
-
-            <div style={{ background: '#ECFDF5', border: '1px solid #A7F3D0', borderRadius: 14, padding: '1.1rem', textAlign: 'center' }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#059669', textTransform: 'uppercase' }}>
-                Objet Trouvé
-              </div>
-              <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#065F46', marginTop: 2 }}>
-                #{foundItemId}
-              </div>
-            </div>
-          </div>
-
-          <p style={{ fontSize: '0.88rem', color: '#64748B', lineHeight: 1.6, marginBottom: '1.75rem' }}>
-            Cette fiche technique est prête pour la liaison avec les microservices <code>item-service</code>{' '}
-            et <code>matching-service</code> de l'application.
-          </p>
-
-          <div style={{ display: 'flex', gap: '0.75rem' }}>
-            <button
-              type="button"
-              onClick={() => navigate('/notifications')}
-              className="slf-action-btn primary"
-              style={{ padding: '0.65rem 1.25rem' }}
-            >
-              ← Retour au Centre de Notifications
-            </button>
           </div>
         </div>
       </div>
@@ -792,11 +659,33 @@ const App = () => {
   const [error, setError] = useState(null);
   const { toasts, addToast, removeToast } = useToasts();
 
+  useEffect(() => {
+    const token = authService.getStoredToken();
+    if (!token) return;
+
+    authService.getMyProfile()
+      .then((user) => {
+        if (user?.id) {
+          authService.saveSession(token, user);
+          setCurrentUser(user);
+          setUserId(user.id);
+        }
+      })
+      .catch((err) => {
+        if (err.response?.status === 401 || err.response?.status === 404) {
+          authService.logout();
+          setCurrentUser(null);
+          setUserId(1);
+        }
+      });
+  }, []);
+
   const handleLoginSuccess = useCallback((user) => {
     setCurrentUser(user);
     if (user?.id) {
       setUserId(user.id);
       setNotifications([]);
+      setLoading(true);
     }
     addToast({
       id: Date.now(),
@@ -811,6 +700,7 @@ const App = () => {
     setCurrentUser(null);
     setUserId(1);
     setNotifications([]);
+    setLoading(true);
     addToast({
       id: Date.now(),
       title: 'Session fermée',
@@ -819,7 +709,6 @@ const App = () => {
     });
   }, [addToast]);
 
-  // Mise à jour continue via polling (toutes les 5 secondes)
   const handleNotificationsUpdate = useCallback((data) => {
     setNotifications(data);
     setLoading(false);
@@ -870,7 +759,6 @@ const App = () => {
 
   return (
     <BrowserRouter>
-      {/* Barre de navigation moderne */}
       <Navbar
         notifications={notifications}
         unreadCount={unreadCount}
@@ -880,7 +768,6 @@ const App = () => {
         onLogout={handleLogout}
       />
 
-      {/* Routes de l'application */}
       <main style={{ flex: 1 }}>
         <Routes>
           <Route
@@ -917,39 +804,32 @@ const App = () => {
             }
           />
           <Route
+            path="/matching"
+            element={<MatchingDashboardPage />}
+          />
+          <Route
+            path="/matches"
+            element={<MatchesPage userId={userId} />}
+          />
+          <Route
+            path="/matches/:id"
+            element={<MatchDetailPage />}
+          />
+          <Route
             path="/matches/:lostItemId/:foundItemId"
             element={<MatchDetailPage />}
           />
           <Route
             path="*"
-            element={
-              <div style={{ textAlign: 'center', padding: '6rem 1.5rem' }}>
-                <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🔎</div>
-                <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0F172A' }}>
-                  Page introuvable (404)
-                </h2>
-                <p style={{ color: '#64748B', fontSize: '0.88rem', marginTop: '0.4rem' }}>
-                  L'adresse demandée n'existe pas ou a été déplacée.
-                </p>
-                <Link
-                  to="/"
-                  className="slf-cta-primary"
-                  style={{ display: 'inline-flex', marginTop: '1.25rem' }}
-                >
-                  Retour à l'accueil
-                </Link>
-              </div>
-            }
+            element={<HomePage notifications={notifications} unreadCount={unreadCount} />}
           />
         </Routes>
       </main>
 
-      {/* Footer épuré */}
       <footer className="slf-footer-clean">
-        Smart Lost &amp; Found © 2026 — Architecture Microservices · Spring Cloud Gateway · RabbitMQ · React
+        Smart Lost &amp; Found © 2026 — Items &amp; Auth Service · Matching Service · Notification Service · Spring Cloud Gateway · RabbitMQ
       </footer>
 
-      {/* Système de Toasts Flottants */}
       <ToastContainer toasts={toasts} onDismiss={removeToast} />
     </BrowserRouter>
   );

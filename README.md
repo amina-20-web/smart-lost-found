@@ -55,10 +55,11 @@ Le projet est structuré selon les principes d'une **architecture microservices 
 
 | Service | Technologie | Port | Description & Responsabilités |
 |---|---|---|---|
-| **api-gateway** | Spring Cloud Gateway (WebFlux) | `8080` (ou `8085`) | Point d'entrée unique, routage dynamique, configuration centralisée des en-têtes CORS. |
-| **item-service** | FastAPI, SQLAlchemy, Bcrypt, PyJWT | `8000` | Inscription/Connexion sécurisée, CRUD objets, moteur de matching intelligent, publication asynchrone RabbitMQ. |
+| **api-gateway** | Spring Cloud Gateway (WebFlux) | `8085` (ou `8080`) | Point d'entrée unique, routage dynamique (`/api/auth`, `/api/items`, `/api/matching`, `/api/notifications`), CORS centralisé. |
+| **item-service** | FastAPI, SQLAlchemy, Bcrypt, PyJWT | `8000` | Inscription/Connexion sécurisée, CRUD objets, publication asynchrone `ItemCreated` vers RabbitMQ. |
+| **matching-service** | Spring Boot, Spring AMQP, JPA | `8082` | Consommateur `ItemCreated`, moteur de calcul de similarité, gestion des correspondances (`/api/matching`), publication `MatchFound`. |
 | **notification-service** | Spring Boot, Spring AMQP, JPA | `8083` | Consommateur d'événements RabbitMQ (`match.found`), gestion des notifications par utilisateur. |
-| **frontend** | React 18, Vite, Lucide Icons, Axios | `5173` (ou `3000`) | Interface utilisateur moderne SaaS (Linear / Bento Grid), polling temps réel, gestion de session JWT. |
+| **frontend** | React 18, Vite, Lucide Icons, Axios | `5173` (ou `3000`) | Interface utilisateur moderne SaaS (Linear / Bento Grid), authentification JWT, matching, polling temps réel. |
 
 ---
 

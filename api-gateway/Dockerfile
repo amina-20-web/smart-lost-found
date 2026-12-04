@@ -20,7 +20,10 @@ FROM eclipse-temurin:21-jre-jammy AS runtime
 LABEL maintainer="smart-lost-found"
 LABEL service="api-gateway"
 
-RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends curl && \
+    rm -rf /var/lib/apt/lists/* && \
+    addgroup --system appgroup && adduser --system --ingroup appgroup appuser
 
 WORKDIR /app
 

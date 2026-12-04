@@ -17,8 +17,8 @@ RUN npm ci
 # Copier le reste du code source
 COPY . .
 
-# Build de production Vite
-ARG VITE_API_BASE_URL=http://localhost:8080
+# Build de production Vite (vide par défaut pour passer par le proxy Nginx /api/)
+ARG VITE_API_BASE_URL=
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 
 RUN npm run build

@@ -43,6 +43,7 @@ def publish_item_created(item: Item) -> bool:
             "eventType": "ItemCreated",
             "itemId": item.id,
             "userId": item.user_id,
+            "title": item.title,
             "type": str(item.type.value if hasattr(item.type, "value") else item.type),
             "category": item.category,
             "color": item.color,
@@ -50,7 +51,7 @@ def publish_item_created(item: Item) -> bool:
             "description": item.description,
             "date": item.date.isoformat() if hasattr(item.date, "isoformat") else str(item.date),
             "status": str(item.status.value if hasattr(item.status, "value") else item.status),
-            "createdAt": item.created_at.isoformat() if item.created_at else None
+            "createdAt": item.created_at.replace(microsecond=0).isoformat() if item.created_at else None
         }
 
         # Connexion à CloudAMQP
@@ -86,63 +87,5 @@ def publish_item_created(item: Item) -> bool:
     except Exception as exc:
         # En cas d'erreur réseau, on journalise l'erreur sans bloquer la création de l'objet
         logger.error(f"[RabbitMQ] Erreur lors de la publication de l'événement ItemCreated : {exc}")
-        return False
-
-
-def publish_match_found(
-    user_id: int,
-    lost_item_id: int,
-    found_item_id: int,
-    score: float,
-    item_title: str = "",
-    location: str = ""
-) -> bool:
-    """
-    Publie l'événement 'MatchFoundEvent' sur l'échange RabbitMQ commun.
-    Consommé directement par le microservice 'notification-service' (queue notification.match.queue).
-    """
-    if not settings.RABBITMQ_URL:
-        logger.warning("RABBITMQ_URL non configuré. Événement match.found ignoré.")
-        return False
-
-    try:
-        payload = {
-            "userId": user_id,
-            "lostItemId": lost_item_id,
-            "foundItemId": found_item_id,
-            "score": round(score, 1),
-            "itemTitle": item_title,
-            "location": location
-        }
-
-        params = pika.URLParameters(settings.RABBITMQ_URL)
-        connection = pika.BlockingConnection(params)
-        channel = connection.channel()
-
-        channel.exchange_declare(
-            exchange=settings.RABBITMQ_EXCHANGE,
-            exchange_type="direct",
-            durable=True
-        )
-
-        channel.basic_publish(
-            exchange=settings.RABBITMQ_EXCHANGE,
-            routing_key="match.found",
-            body=json.dumps(payload).encode("utf-8"),
-            properties=pika.BasicProperties(
-                content_type="application/json",
-                delivery_mode=2
-            )
-        )
-
-        connection.close()
-        logger.info(
-            f"[RabbitMQ] MatchFoundEvent publié avec succès : "
-            f"userId={user_id}, lostItemId={lost_item_id}, foundItemId={found_item_id}, score={score}%"
-        )
-        return True
-
-    except Exception as exc:
-        logger.error(f"[RabbitMQ] Erreur lors de la publication de MatchFoundEvent : {exc}")
         return False
 
