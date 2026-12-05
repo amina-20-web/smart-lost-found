@@ -89,3 +89,4 @@ def publish_item_created(item: Item) -> bool:
         # En cas d'erreur réseau, on journalise l'erreur sans bloquer la création de l'objet
         logger.error(f"[RabbitMQ] Erreur lors de la publication de l'événement ItemCreated : {exc}")
         return False
+

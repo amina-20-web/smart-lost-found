@@ -6,8 +6,9 @@
 
 import axios from 'axios';
 
-// URL directe de l'Item Service (port 8000) ou via l'API Gateway (port 8085)
-const BASE_URL = (import.meta.env.VITE_ITEM_API_URL || 'http://localhost:8000/api/items').trim();
+// Passe par l'API Gateway (via proxy Vite / Nginx '/api/items' ou VITE_API_BASE_URL)
+const API_ROOT = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/$/, '');
+const BASE_URL = (import.meta.env.VITE_ITEM_API_URL || `${API_ROOT}/api/items`).trim();
 
 const api = axios.create({
   baseURL: BASE_URL,
@@ -16,6 +17,14 @@ const api = axios.create({
     Accept: 'application/json',
   },
   timeout: 8000,
+});
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('slf_token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
 });
 
 api.interceptors.response.use(

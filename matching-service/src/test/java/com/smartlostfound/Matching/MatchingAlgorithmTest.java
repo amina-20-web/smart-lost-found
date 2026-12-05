@@ -129,7 +129,6 @@ class MatchingAlgorithmTest {
         assertTrue(algorithm.isMatch(80.0), "Score 80.0 should match threshold 80.0");
         assertTrue(algorithm.isMatch(85.5), "Score 85.5 should match threshold 80.0");
     }
-
     @Test
     @DisplayName("Hybrid CLIP matching: combines image similarity when available and falls back cleanly when missing")
     void testHybridClipMatchingAndMissingImageFallback() {

@@ -13,6 +13,11 @@ class Settings(BaseSettings):
     # Base de données (MySQL via XAMPP)
     DATABASE_URL: str = "mysql+pymysql://root:@localhost:3306/item_db"
 
+    # Sécurité JWT (Authentification)
+    JWT_SECRET_KEY: str = "smart-lost-found-secret-token-key-master-2026-secure"
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 jours
+
     # Bus d'événements RabbitMQ (CloudAMQP)
     RABBITMQ_URL: str = ""
     RABBITMQ_EXCHANGE: str = "smartlostfound.exchange"

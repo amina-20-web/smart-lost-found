@@ -13,6 +13,12 @@ spring:
           filters:
             - StripPrefix=0
 
+        - id: auth-service
+          uri: ${ITEM_SERVICE_URI:http://localhost:8000}
+          predicates:
+            - Path=/api/auth/**
+          filters:
+            - StripPrefix=0
         - id: matching-service
           uri: ${MATCHING_SERVICE_URI:http://localhost:8082}
           predicates:

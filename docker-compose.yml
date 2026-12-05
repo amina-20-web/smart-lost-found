@@ -1,6 +1,6 @@
 # ════════════════════════════════════════════════════════════════
 #  docker-compose.yml — Smart Lost & Found
-#  Orchestration complète : MySQL, RabbitMQ, services backend, frontend
+#  Orchestration complète : MySQL, RabbitMQ, 3 microservices, API Gateway, Frontend
 #
 #  Usage :
 #    docker compose up --build          # Premier lancement (avec rebuild)
@@ -12,7 +12,7 @@
 services:
 
   # ══════════════════════════════════════════
-  #  MySQL 8 — Base de données
+  #  MySQL 8 — Base de données partagée (3 schémas)
   # ══════════════════════════════════════════
   mysql:
     image: mysql:8.0
@@ -27,7 +27,7 @@ services:
       - "${MYSQL_PORT:-3306}:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./docker/mysql/init:/docker-entrypoint-initdb.d  # Scripts SQL d'initialisation optionnels
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-rootpassword}"]
       interval: 10s
@@ -63,7 +63,7 @@ services:
       - slf-network
 
   # ══════════════════════════════════════════
-  #  item-service — FastAPI (Port 8000)
+  #  item-service — FastAPI + Auth JWT (Port 8000)
   # ══════════════════════════════════════════
   item-service:
     build:
@@ -73,6 +73,7 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: mysql+pymysql://${MYSQL_USER:-slf_user}:${MYSQL_PASSWORD:-slf_password}@mysql:3306/${ITEM_DB_NAME:-item_db}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-smart-lost-found-secret-token-key-master-2026-secure}
       RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672/}
       RABBITMQ_EXCHANGE: ${RABBITMQ_EXCHANGE:-smartlostfound.exchange}
       RABBITMQ_ITEM_ROUTING_KEY: ${RABBITMQ_ITEM_ROUTING_KEY:-item.created}
@@ -91,7 +92,7 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
-      start_period: 15s
+      start_period: 20s
     networks:
       - slf-network
 
@@ -121,7 +122,7 @@ services:
       - slf-network
 
   # ══════════════════════════════════════════
-  #  matching-service — Port 8082
+  #  matching-service — Spring Boot (Port 8082)
   # ══════════════════════════════════════════
   matching-service:
     build:
@@ -148,7 +149,7 @@ services:
       clip-service:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8082/api/matching/matches/stats > /dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -sf http://localhost:8082/actuator/health > /dev/null || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -157,7 +158,7 @@ services:
       - slf-network
 
   # ══════════════════════════════════════════
-  #  notification-service — Port 8083
+  #  notification-service — Spring Boot (Port 8083)
   # ══════════════════════════════════════════
   notification-service:
     build:
@@ -166,18 +167,10 @@ services:
     container_name: slf-notification-service
     restart: unless-stopped
     environment:
-      # MySQL — pointe vers le service Docker "mysql"
       SPRING_DATASOURCE_URL:      jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-smart_lost_found_notifications}?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-slf_user}
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-slf_password}
-      # RabbitMQ — pointe vers le service Docker "rabbitmq"
-      # Pour utiliser CloudAMQP en production, remplacez par l'URL CloudAMQP dans .env
-      SPRING_RABBITMQ_HOST:       ${RABBITMQ_HOST:-rabbitmq}
-      SPRING_RABBITMQ_PORT:       ${RABBITMQ_AMQP_PORT:-5672}
-      SPRING_RABBITMQ_USERNAME:   ${RABBITMQ_USER:-guest}
-      SPRING_RABBITMQ_PASSWORD:   ${RABBITMQ_PASSWORD:-guest}
-      SPRING_RABBITMQ_VIRTUAL_HOST: ${RABBITMQ_VHOST:-/}
-      # JVM
+      RABBITMQ_URL:               ${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672/}
       JAVA_OPTS: "-Xms256m -Xmx512m -XX:+UseContainerSupport"
     ports:
       - "${NOTIFICATION_SERVICE_PORT:-8083}:8083"
@@ -187,7 +180,7 @@ services:
       rabbitmq:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8083/api/notifications/user/1 > /dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -sf http://localhost:8083/actuator/health > /dev/null || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -196,7 +189,7 @@ services:
       - slf-network
 
   # ══════════════════════════════════════════
-  #  api-gateway — Port 8080
+  #  api-gateway — Spring Cloud Gateway (Port 8080)
   # ══════════════════════════════════════════
   api-gateway:
     build:
@@ -237,7 +230,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        # En mode Docker, le frontend nginx proxifie /api/ vers api-gateway:8080 (voir nginx.conf)
+        # En mode Docker, le frontend utilise des URLs relatives /api/... proxifiées par Nginx vers api-gateway:8080
         VITE_API_BASE_URL: ""
         VITE_ITEM_API_URL: /api/items
         VITE_MATCHING_API_URL: /api/matching

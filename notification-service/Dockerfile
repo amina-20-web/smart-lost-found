@@ -27,8 +27,11 @@ FROM eclipse-temurin:21-jre-jammy AS runtime
 LABEL maintainer="smart-lost-found"
 LABEL service="notification-service"
 
-# Utilisateur non-root pour la sécurité
-RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
+# Utilisateur non-root pour la sécurité (+ curl pour healthcheck)
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends curl && \
+    rm -rf /var/lib/apt/lists/* && \
+    addgroup --system appgroup && adduser --system --ingroup appgroup appuser
 
 WORKDIR /app
 

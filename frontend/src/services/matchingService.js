@@ -6,7 +6,8 @@
 
 import axios from 'axios';
 
-const BASE_URL = (import.meta.env.VITE_MATCHING_API_URL || 'http://localhost:8082/api/matching').trim();
+const API_ROOT = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/$/, '');
+const BASE_URL = (import.meta.env.VITE_MATCHING_API_URL || `${API_ROOT}/api/matching`).trim();
 
 const api = axios.create({
   baseURL: BASE_URL,
@@ -17,6 +18,13 @@ const api = axios.create({
   timeout: 8000,
 });
 
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('slf_token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
 api.interceptors.response.use(
   (response) => response,
   (error) => {

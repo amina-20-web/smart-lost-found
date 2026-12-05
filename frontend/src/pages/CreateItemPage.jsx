@@ -56,6 +56,10 @@ const CreateItemPage = ({ userId }) => {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    setFormData((prev) => ({ ...prev, user_id: userId || 1 }));
+  }, [userId]);
+
+  useEffect(() => {
     const paramType = searchParams.get('type');
     if (paramType === 'LOST' || paramType === 'FOUND') {
       setFormData((prev) => ({ ...prev, type: paramType }));

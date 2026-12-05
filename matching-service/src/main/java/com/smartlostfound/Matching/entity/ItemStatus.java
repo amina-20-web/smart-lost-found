@@ -13,10 +13,11 @@ public enum ItemStatus {
         if ("PENDING".equals(clean) || "EN_ATTENTE".equals(clean)) {
             return PENDING;
         }
-        if ("RECUPERE".equals(clean) || "RÉCUPÉRÉ".equals(clean) || "RECOVERED".equals(clean)) {
+        if ("RECUPERE".equals(clean) || "RÉCUPÉRÉ".equals(clean) || "RECOVERED".equals(clean)
+                || "CLAIMED".equals(clean) || "ARCHIVED".equals(clean)) {
             return RECOVERED;
         }
-        if ("ACTIF".equals(clean) || "ACTIVE".equals(clean)) {
+        if ("ACTIF".equals(clean) || "ACTIVE".equals(clean) || "MATCHED".equals(clean)) {
             return ACTIVE;
         }
         return ItemStatus.valueOf(clean);

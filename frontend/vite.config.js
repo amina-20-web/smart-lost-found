@@ -10,7 +10,7 @@ export default defineConfig({
     // (évite les problèmes CORS côté navigateur si la Gateway CORS n'est pas encore configurée)
     proxy: {
       '/api': {
-        target: 'http://localhost:8085',
+        target: 'http://localhost:8080',
         changeOrigin: true,
         rewrite: (path) => path, // conserve /api/...
       },
