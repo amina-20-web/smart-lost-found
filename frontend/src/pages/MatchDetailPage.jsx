@@ -17,6 +17,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { getMatchDetails, getMatchesByItem, updateMatchStatus } from '../services/matchingService.js';
+import { resolveItemImageUrl } from '../services/itemService.js';
 import { ScoreBadge, MatchStatusBadge } from '../components/matching/ScoreBadge.jsx';
 
 const MatchDetailPage = () => {
@@ -109,6 +110,23 @@ const MatchDetailPage = () => {
         </div>
 
         <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.9rem', flex: 1 }}>
+          {resolveItemImageUrl(item.imageUrl || item.image_url) && (
+            <div style={{ borderRadius: '10px', overflow: 'hidden', border: '1px solid #E2E8F0', background: '#F8FAFC' }}>
+              <img
+                src={resolveItemImageUrl(item.imageUrl || item.image_url)}
+                alt={item.title || 'Objet'}
+                style={{ width: '100%', maxHeight: '220px', objectFit: 'cover', display: 'block' }}
+                onError={(e) => { e.currentTarget.parentElement.style.display = 'none'; }}
+              />
+            </div>
+          )}
+
+          {item.title && (
+            <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0F172A' }}>
+              {item.title}
+            </div>
+          )}
+
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#64748B', fontSize: '0.82rem' }}>
             <User size={14} /> Déclaré par l'utilisateur : <strong style={{ color: '#0F172A' }}>#{item.userId}</strong>
           </div>
@@ -234,11 +252,12 @@ const MatchDetailPage = () => {
                   const weight = details.explanation.criteriaWeights?.[key] || 0;
                   const explanation = details.explanation.explanations?.[key] || '';
                   const labelMap = {
-                    category: 'Catégorie (30%)',
-                    color: 'Couleur (20%)',
-                    location: 'Localisation (25%)',
-                    date: 'Date d\'événement (15%)',
-                    description: 'Description textuelle (10%)',
+                    category: `Catégorie (${weight}%)`,
+                    color: `Couleur (${weight}%)`,
+                    location: `Localisation (${weight}%)`,
+                    date: `Date d'événement (${weight}%)`,
+                    description: `Description textuelle (${weight}%)`,
+                    image: `Similarité visuelle CLIP (${weight}%)`,
                   };
 
                   return (

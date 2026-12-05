@@ -5,14 +5,17 @@
  * et un événement ItemCreated est publié sur CloudAMQP !
  */
 
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import {
-  Package, Plus, ArrowLeft, CheckCircle2, AlertCircle,
-  Tag, MapPin, Calendar, Palette, FileText, Send, Sparkles
+  ArrowLeft, CheckCircle2, AlertCircle,
+  Send, Image as ImageIcon, X, Upload
 } from 'lucide-react';
 
-import { createItem } from '../services/itemService';
+import { createItem, uploadItemImage, resolveItemImageUrl } from '../services/itemService';
+
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 Mo
 
 const CATEGORIES = [
   { value: 'BAG', label: '🎒 Sac & Bagagerie' },
@@ -31,10 +34,12 @@ const COMMON_COLORS = [
 
 const CreateItemPage = ({ userId }) => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialType = searchParams.get('type') === 'FOUND' ? 'FOUND' : 'LOST';
 
   const [formData, setFormData] = useState({
     user_id: userId || 1,
-    type: 'LOST',
+    type: initialType,
     title: '',
     category: 'BAG',
     color: 'NOIR',
@@ -43,9 +48,59 @@ const CreateItemPage = ({ userId }) => {
     date: new Date().toISOString().split('T')[0],
   });
 
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState('');
   const [successItem, setSuccessItem] = useState(null);
   const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const paramType = searchParams.get('type');
+    if (paramType === 'LOST' || paramType === 'FOUND') {
+      setFormData((prev) => ({ ...prev, type: paramType }));
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    return () => {
+      if (imagePreviewUrl) {
+        URL.revokeObjectURL(imagePreviewUrl);
+      }
+    };
+  }, [imagePreviewUrl]);
+
+  const handleImageChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type.toLowerCase())) {
+      setError('Format non supporté. Choisissez une image JPG, PNG, WEBP ou GIF.');
+      e.target.value = '';
+      return;
+    }
+
+    if (file.size > MAX_IMAGE_SIZE) {
+      setError('La photo est trop volumineuse (maximum 5 Mo).');
+      e.target.value = '';
+      return;
+    }
+
+    if (imagePreviewUrl) {
+      URL.revokeObjectURL(imagePreviewUrl);
+    }
+    setError(null);
+    setSelectedImage(file);
+    setImagePreviewUrl(URL.createObjectURL(file));
+  };
+
+  const handleRemoveImage = () => {
+    if (imagePreviewUrl) {
+      URL.revokeObjectURL(imagePreviewUrl);
+    }
+    setSelectedImage(null);
+    setImagePreviewUrl(null);
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -58,13 +113,22 @@ const CreateItemPage = ({ userId }) => {
     setError(null);
 
     try {
+      let uploadedImageUrl = null;
+      if (selectedImage) {
+        setSubmitStatus('Téléversement de la photo...');
+        uploadedImageUrl = await uploadItemImage(selectedImage);
+      }
+
+      setSubmitStatus("Publication de l'annonce...");
       const payload = {
         ...formData,
         user_id: Number(userId || formData.user_id),
+        ...(uploadedImageUrl ? { image_url: uploadedImageUrl } : {}),
       };
 
       const created = await createItem(payload);
       setSuccessItem(created);
+      handleRemoveImage();
     } catch (err) {
       const pydanticError = err.response?.data?.detail;
       if (Array.isArray(pydanticError) && pydanticError.length > 0) {
@@ -88,6 +152,7 @@ const CreateItemPage = ({ userId }) => {
       }
     } finally {
       setSubmitting(false);
+      setSubmitStatus('');
     }
   };
 
@@ -96,7 +161,7 @@ const CreateItemPage = ({ userId }) => {
       
       {/* ── Bouton Retour ── */}
       <Link
-        to="/items"
+        to="/"
         style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -108,39 +173,35 @@ const CreateItemPage = ({ userId }) => {
           marginBottom: '1.5rem',
         }}
       >
-        <ArrowLeft size={16} /> Retour au catalogue des objets
+        <ArrowLeft size={16} /> Retour au fil d&apos;annonces
       </Link>
 
       {/* ── Succès : Affichage de la confirmation ── */}
       {successItem ? (
-        <div style={{ background: '#FFFFFF', border: '1px solid #BBF7D0', borderRadius: '20px', padding: '2.5rem', textAlign: 'center', boxShadow: '0 4px 20px rgba(0,0,0,0.04)' }}>
+        <div style={{ background: '#FFFFFF', border: '1px solid #BBF7D0', borderRadius: '20px', padding: '2.25rem', textAlign: 'center', boxShadow: '0 4px 20px rgba(0,0,0,0.04)' }}>
           <div style={{ width: '60px', height: '60px', borderRadius: '50%', background: '#DCFCE7', color: '#15803D', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.25rem' }}>
             <CheckCircle2 size={32} />
           </div>
 
           <h2 style={{ fontSize: '1.6rem', fontWeight: 800, color: '#0F172A', marginBottom: '0.5rem' }}>
-            Déclaration enregistrée avec succès !
+            Annonce publiée avec succès !
           </h2>
           
           <p style={{ color: '#475569', fontSize: '0.95rem', maxWidth: '480px', margin: '0 auto 1.5rem' }}>
-            L'objet <strong>« {successItem.title} »</strong> a été enregistré sous l'identifiant <strong>#{successItem.id}</strong> dans MySQL.
+            Votre annonce <strong>« {successItem.title} »</strong> (#{successItem.id}) est maintenant visible dans le fil et notre moteur recherche automatiquement d&apos;éventuelles correspondances.
           </p>
 
-          <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '1rem', maxWidth: '450px', margin: '0 auto 2rem', textAlign: 'left', fontSize: '0.84rem', color: '#475569' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#4F46E5', fontWeight: 700, marginBottom: '0.35rem' }}>
-              <Sparkles size={16} /> Événement RabbitMQ publié
+          {resolveItemImageUrl(successItem.image_url) && (
+            <div style={{ maxWidth: '320px', margin: '0 auto 1.5rem', borderRadius: '14px', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
+              <img src={resolveItemImageUrl(successItem.image_url)} alt={successItem.title} style={{ width: '100%', maxHeight: '220px', objectFit: 'cover', display: 'block' }} />
             </div>
-            <div>Exchange : <code>smartlostfound.exchange</code></div>
-            <div>Routing Key : <code>item.created</code></div>
-            <div style={{ marginTop: '0.35rem', color: '#64748B' }}>
-              Le <strong>Matching Service</strong> va analyser cet objet pour trouver une correspondance !
-            </div>
-          </div>
+          )}
 
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
             <button
               onClick={() => {
                 setSuccessItem(null);
+                handleRemoveImage();
                 setFormData({
                   user_id: userId || 1,
                   type: 'LOST',
@@ -163,11 +224,30 @@ const CreateItemPage = ({ userId }) => {
                 cursor: 'pointer',
               }}
             >
-              Déclarer un autre objet
+              Publier une autre annonce
             </button>
 
             <Link
-              to="/items"
+              to={`/items/${successItem.id}`}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                padding: '0.7rem 1.3rem',
+                borderRadius: '10px',
+                border: '1px solid #C7D2FE',
+                background: '#EEF2FF',
+                color: '#4338CA',
+                fontWeight: 700,
+                textDecoration: 'none',
+                fontSize: '0.88rem',
+              }}
+            >
+              Voir l&apos;annonce
+            </Link>
+
+            <Link
+              to="/"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -181,7 +261,7 @@ const CreateItemPage = ({ userId }) => {
                 fontSize: '0.88rem',
               }}
             >
-              Voir la liste des objets →
+              Retour au fil d&apos;annonces →
             </Link>
           </div>
         </div>
@@ -375,7 +455,7 @@ const CreateItemPage = ({ userId }) => {
             </div>
 
             {/* Description détaillée */}
-            <div style={{ marginBottom: '1.75rem' }}>
+            <div style={{ marginBottom: '1.5rem' }}>
               <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '0.4rem' }}>
                 Description détaillée *
               </label>
@@ -398,13 +478,129 @@ const CreateItemPage = ({ userId }) => {
               />
             </div>
 
-            {/* Encart Informative sur l'Architecture Distribuée */}
-            <div style={{ background: '#F1F5F9', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '0.85rem 1rem', fontSize: '0.8rem', color: '#475569', marginBottom: '1.75rem' }}>
-              💡 <strong>Action distribuée :</strong> Cette déclaration sera associée à votre compte <strong>Utilisateur #{userId}</strong>.
-              Dès la validation, l'événement sera publié sur <strong>CloudAMQP</strong> pour comparaison immédiate.
-              <div style={{ marginTop: '0.35rem', color: '#64748B' }}>
-                ℹ️ Le moteur ignore les auto-correspondances d’un même compte : utilisez par exemple <strong>Utilisateur #1</strong> (objet perdu) et <strong>Utilisateur #2</strong> (objet trouvé) pour déclencher un match.
-              </div>
+            {/* Photo de l'objet (optionnel) */}
+            <div style={{ marginBottom: '1.5rem' }}>
+              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '0.45rem' }}>
+                Photo de l&apos;objet (optionnel — aide la détection visuelle)
+              </label>
+
+              {!imagePreviewUrl ? (
+                <label
+                  htmlFor="item-photo-input"
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.45rem',
+                    padding: '1.35rem 1rem',
+                    borderRadius: '12px',
+                    border: '2px dashed #CBD5E1',
+                    background: '#F8FAFC',
+                    color: '#475569',
+                    cursor: 'pointer',
+                    textAlign: 'center',
+                  }}
+                >
+                  <Upload size={22} color="#4F46E5" />
+                  <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#1E293B' }}>
+                    Cliquez pour choisir une photo
+                  </span>
+                  <span style={{ fontSize: '0.76rem', color: '#64748B' }}>
+                    JPG, PNG, WEBP ou GIF · Taille maximale 5 Mo
+                  </span>
+                  <input
+                    id="item-photo-input"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    onChange={handleImageChange}
+                    style={{ display: 'none' }}
+                  />
+                </label>
+              ) : (
+                <div
+                  style={{
+                    position: 'relative',
+                    borderRadius: '14px',
+                    overflow: 'hidden',
+                    border: '1px solid #CBD5E1',
+                    background: '#F8FAFC',
+                  }}
+                >
+                  <img
+                    src={imagePreviewUrl}
+                    alt="Aperçu de l'objet"
+                    style={{ width: '100%', maxHeight: '280px', objectFit: 'contain', display: 'block' }}
+                  />
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '0.6rem 0.9rem',
+                      background: '#FFFFFF',
+                      borderTop: '1px solid #E2E8F0',
+                      fontSize: '0.8rem',
+                      color: '#475569',
+                    }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600 }}>
+                      <ImageIcon size={15} color="#4F46E5" />
+                      {selectedImage?.name}
+                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                      <label
+                        htmlFor="item-photo-replace"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.25rem',
+                          background: '#EEF2FF',
+                          color: '#4338CA',
+                          padding: '0.3rem 0.65rem',
+                          borderRadius: '7px',
+                          fontSize: '0.78rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <Upload size={13} /> Remplacer
+                        <input
+                          id="item-photo-replace"
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,image/gif"
+                          onChange={handleImageChange}
+                          style={{ display: 'none' }}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={handleRemoveImage}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.25rem',
+                          border: 'none',
+                          background: '#FFF1F2',
+                          color: '#E11D48',
+                          padding: '0.3rem 0.65rem',
+                          borderRadius: '7px',
+                          fontSize: '0.78rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <X size={14} /> Retirer
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Astuce compte utilisateur */}
+            <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '0.85rem 1rem', fontSize: '0.8rem', color: '#475569', marginBottom: '1.5rem' }}>
+              Annonce publiée en tant que <strong>Utilisateur #{userId}</strong>. Dès la publication, nous recherchons automatiquement des correspondances avec les annonces d&apos;autres utilisateurs.
             </div>
 
             {/* Bouton de Soumission */}
@@ -428,9 +624,9 @@ const CreateItemPage = ({ userId }) => {
                 gap: '0.5rem',
               }}
             >
-              {submitting ? 'Enregistrement en cours...' : (
+              {submitting ? (submitStatus || 'Publication en cours...') : (
                 <>
-                  <Send size={18} /> Enregistrer la déclaration et publier l'événement
+                  <Send size={18} /> Publier l&apos;annonce
                 </>
               )}
             </button>

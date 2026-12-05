@@ -12,7 +12,7 @@ import {
   Trash2, RefreshCw, Layers, ArrowRight, UserCheck
 } from 'lucide-react';
 
-import { getItems, updateItemStatus, deleteItem } from '../services/itemService';
+import { getItems, updateItemStatus, deleteItem, resolveItemImageUrl } from '../services/itemService';
 
 const statusConfig = {
   PENDING: { label: 'En attente', color: '#D97706', bg: '#FFFBEB', border: '#FDE68A' },
@@ -24,6 +24,7 @@ const statusConfig = {
 const ItemsPage = ({ userId }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialType = searchParams.get('type') || '';
+  const initialMine = searchParams.get('mine') === '1';
 
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -31,13 +32,15 @@ const ItemsPage = ({ userId }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeType, setActiveType] = useState(initialType);
   const [activeStatus, setActiveStatus] = useState('');
-  const [onlyMyItems, setOnlyMyItems] = useState(false);
+  const [onlyMyItems, setOnlyMyItems] = useState(initialMine);
   const [actionLoading, setActionLoading] = useState(null);
 
-  // Synchronise le filtre avec l'URL param ?type=LOST ou ?type=FOUND
+  // Synchronise le filtre avec l'URL param ?type=LOST ou ?type=FOUND ou ?mine=1
   useEffect(() => {
-    const t = searchParams.get('type') || '';
-    setActiveType(t);
+    setActiveType(searchParams.get('type') || '');
+    if (searchParams.has('mine')) {
+      setOnlyMyItems(searchParams.get('mine') === '1');
+    }
   }, [searchParams]);
 
   const fetchItems = useCallback(async () => {
@@ -116,14 +119,11 @@ const ItemsPage = ({ userId }) => {
       {/* ── En-tête de page ── */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1.25rem', marginBottom: '2rem' }}>
         <div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', background: '#EEF2FF', color: '#4F46E5', padding: '0.3rem 0.85rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.65rem' }}>
-            <Package size={14} /> Item Service · Microservice Port 8000
-          </div>
-          <h1 style={{ fontSize: '2rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.025em' }}>
-            Catalogue des Objets Déclarés
+          <h1 style={{ fontSize: '1.85rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.025em', margin: 0 }}>
+            Gestion des Annonces
           </h1>
-          <p style={{ color: '#64748B', fontSize: '0.95rem', marginTop: '0.35rem' }}>
-            Consultez les déclarations d'objets perdus et trouvés enregistrées dans MySQL.
+          <p style={{ color: '#64748B', fontSize: '0.94rem', marginTop: '0.35rem', marginBottom: 0 }}>
+            Filtrez vos objets déclarés, mettez à jour leur statut ou consultez leurs détails.
           </p>
         </div>
 
@@ -282,10 +282,7 @@ const ItemsPage = ({ userId }) => {
         <div style={{ background: '#FFF1F2', border: '1px solid #FECDD3', borderRadius: '12px', padding: '1rem 1.25rem', color: '#9F1239', marginBottom: '2rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           <AlertCircle size={20} />
           <div style={{ flex: 1, fontSize: '0.9rem' }}>
-            <strong>Erreur de connexion :</strong> {error}
-            <div style={{ fontSize: '0.8rem', marginTop: '0.2rem', color: '#BE123C' }}>
-              Vérifiez que votre serveur Uvicorn tourne bien sur le port 8000 (`uvicorn app.main:app --reload --port 8000`).
-            </div>
+            <strong>Impossible de charger les annonces :</strong> {error}
           </div>
           <button onClick={fetchItems} style={{ background: '#E11D48', color: '#FFFFFF', border: 'none', padding: '0.4rem 0.85rem', borderRadius: '8px', fontWeight: 700, cursor: 'pointer' }}>
             Réessayer
@@ -297,7 +294,7 @@ const ItemsPage = ({ userId }) => {
       {loading && !error && (
         <div style={{ textAlign: 'center', padding: '4rem 1rem', color: '#64748B' }}>
           <RefreshCw size={32} style={{ animation: 'spin 1s linear infinite', margin: '0 auto 1rem' }} />
-          <p style={{ fontWeight: 600 }}>Chargement des objets depuis PostgreSQL / MySQL...</p>
+          <p style={{ fontWeight: 600 }}>Chargement des annonces...</p>
         </div>
       )}
 
@@ -388,9 +385,34 @@ const ItemsPage = ({ userId }) => {
                     </span>
                   </div>
 
+                  {/* Photo de l'objet (si disponible) */}
+                  {resolveItemImageUrl(item.image_url) && (
+                    <Link
+                      to={`/items/${item.id}`}
+                      style={{
+                        display: 'block',
+                        marginBottom: '1rem',
+                        borderRadius: '12px',
+                        overflow: 'hidden',
+                        border: '1px solid #E2E8F0',
+                        background: '#F8FAFC',
+                      }}
+                    >
+                      <img
+                        src={resolveItemImageUrl(item.image_url)}
+                        alt={item.title}
+                        loading="lazy"
+                        style={{ width: '100%', height: '190px', objectFit: 'cover', display: 'block' }}
+                        onError={(e) => { e.currentTarget.parentElement.style.display = 'none'; }}
+                      />
+                    </Link>
+                  )}
+
                   {/* Titre & ID */}
                   <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0F172A', marginBottom: '0.5rem' }}>
-                    {item.title}
+                    <Link to={`/items/${item.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>
+                      {item.title}
+                    </Link>
                   </h3>
                   
                   <p style={{ color: '#475569', fontSize: '0.88rem', lineHeight: 1.5, marginBottom: '1.25rem' }}>
@@ -425,6 +447,21 @@ const ItemsPage = ({ userId }) => {
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                    <Link
+                      to={`/items/${item.id}`}
+                      style={{
+                        padding: '0.32rem 0.65rem',
+                        fontSize: '0.78rem',
+                        fontWeight: 700,
+                        borderRadius: '6px',
+                        background: '#EEF2FF',
+                        color: '#4F46E5',
+                        textDecoration: 'none',
+                      }}
+                    >
+                      Détails
+                    </Link>
+
                     {/* Changer Statut */}
                     <select
                       value={item.status}

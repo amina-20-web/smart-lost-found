@@ -1,15 +1,18 @@
 package com.smartlostfound.Matching;
 
 import com.smartlostfound.Matching.config.MatchingProperties;
+import com.smartlostfound.Matching.dto.MatchExplanationDto;
 import com.smartlostfound.Matching.entity.Item;
 import com.smartlostfound.Matching.entity.ItemStatus;
 import com.smartlostfound.Matching.entity.ItemType;
+import com.smartlostfound.Matching.service.ClipSimilarityClient;
 import com.smartlostfound.Matching.service.MatchingAlgorithm;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -125,5 +128,42 @@ class MatchingAlgorithmTest {
         assertFalse(algorithm.isMatch(79.9), "Score 79.9 should not match threshold 80.0");
         assertTrue(algorithm.isMatch(80.0), "Score 80.0 should match threshold 80.0");
         assertTrue(algorithm.isMatch(85.5), "Score 85.5 should match threshold 80.0");
+    }
+
+    @Test
+    @DisplayName("Hybrid CLIP matching: combines image similarity when available and falls back cleanly when missing")
+    void testHybridClipMatchingAndMissingImageFallback() {
+        ClipSimilarityClient stubClip = new ClipSimilarityClient(new com.fasterxml.jackson.databind.ObjectMapper(), "", true) {
+            @Override
+            public Optional<Double> computeImageSimilarity(String image1Url, String image2Url) {
+                if (image1Url != null && image2Url != null) {
+                    return Optional.of(0.90);
+                }
+                return Optional.empty();
+            }
+        };
+
+        MatchingAlgorithm hybridAlgorithm = new MatchingAlgorithm(properties, stubClip);
+        LocalDate date = LocalDate.of(2026, 12, 4);
+
+        Item lostItem = new Item(1L, 100L, "Sac noir", ItemType.LOST,
+                "BAG", "NOIR", "Bibliothèque", date, "Sac noir", ItemStatus.ACTIVE);
+        lostItem.setImageUrl("/api/items/uploads/a.jpg");
+
+        Item foundItemNoImg = new Item(2L, 200L, "Sac noir", ItemType.FOUND,
+                "BAG", "NOIR", "Bibliothèque", date, "Sac noir", ItemStatus.ACTIVE);
+
+        // Missing image on foundItem: exact 5-criteria score (100.0%), no fabricated image criterion
+        double withoutImg = hybridAlgorithm.calculateScore(lostItem, foundItemNoImg);
+        assertEquals(100.0, withoutImg);
+        MatchExplanationDto explNoImg = hybridAlgorithm.explainMatch(lostItem, foundItemNoImg);
+        assertFalse(explNoImg.getCriteriaScores().containsKey("image"));
+
+        // Both images present: (100 + 0.9*25) / 125 * 100 = 98.0%
+        foundItemNoImg.setImageUrl("/api/items/uploads/b.jpg");
+        double withImg = hybridAlgorithm.calculateScore(lostItem, foundItemNoImg);
+        assertEquals(98.0, withImg);
+        MatchExplanationDto explWithImg = hybridAlgorithm.explainMatch(lostItem, foundItemNoImg);
+        assertEquals(90.0, explWithImg.getCriteriaScores().get("image"));
     }
 }

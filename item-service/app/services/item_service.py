@@ -25,6 +25,7 @@ class ItemService:
             location=item_in.location,
             description=item_in.description,
             date=item_in.date,
+            image_url=item_in.image_url,
             status=ItemStatus.PENDING  # Statut initial par défaut
         )
         db.add(db_item)

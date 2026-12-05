@@ -651,7 +651,7 @@ const NotificationsPage = ({
           <div style={{ flex: 1, fontSize: '0.85rem' }}>
             <strong>Erreur de communication :</strong> {error}
             <div style={{ fontSize: '0.78rem', color: '#B45309', marginTop: '0.2rem' }}>
-              Vérifiez que <code>api-gateway</code> (port 8085) et <code>notification-service</code> (port 8083) sont bien actifs.
+              Impossible de joindre le service de notifications pour le moment. Réessayez dans quelques instants.
             </div>
           </div>
           {onRefresh && (

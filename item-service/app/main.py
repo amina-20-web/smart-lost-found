@@ -3,13 +3,25 @@ Smart Lost & Found - Item Service
 Point d'entrée principal de l'API FastAPI.
 """
 
+import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import inspect, text
 
 from app.config import settings
 from app.database import Base, engine
 from app.routers.items import router as items_router
+
+
+def _ensure_image_url_column() -> None:
+    """Ajoute la colonne image_url si la table items existait déjà avant l'ajout des photos."""
+    inspector = inspect(engine)
+    if "items" in inspector.get_table_names():
+        columns = {col["name"] for col in inspector.get_columns("items")}
+        if "image_url" not in columns:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE items ADD COLUMN image_url VARCHAR(500) NULL"))
 
 
 @asynccontextmanager
@@ -18,7 +30,9 @@ async def lifespan(app: FastAPI):
     Gestionnaire de cycle de vie de l'application FastAPI.
     Crée automatiquement les tables dans MySQL au démarrage si elles n'existent pas.
     """
+    os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
     Base.metadata.create_all(bind=engine)
+    _ensure_image_url_column()
     yield
 
 

@@ -6,6 +6,8 @@ import com.smartlostfound.Matching.entity.ItemStatus;
 import com.smartlostfound.Matching.entity.ItemType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
 
 import java.text.Normalizer;
@@ -14,6 +16,9 @@ import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -21,14 +26,17 @@ import java.util.stream.Collectors;
 /**
  * Matching Algorithm for Smart Lost & Found.
  *
- * Compares an item of type LOST with an item of type FOUND across 5 criteria:
- * 1. Category (30%)
- * 2. Color (20%)
- * 3. Location (25%)
- * 4. Event Date (15%)
- * 5. Description (10%)
+ * Compares an item of type LOST with an item of type FOUND across 5 metadata criteria
+ * plus optional CLIP visual image similarity when both items include photos:
+ * 1. Category (default weight: 30)
+ * 2. Color (default weight: 20)
+ * 3. Location (default weight: 25)
+ * 4. Event Date (default weight: 15)
+ * 5. Description (default weight: 10)
+ * 6. Visual CLIP Image Similarity (default weight: 25, applied only when both photos are available)
  *
- * All criteria weights and threshold (default: 70.0%) are configurable implementation defaults.
+ * When images are missing or CLIP is unavailable, image similarity is omitted from both
+ * numerator and denominator so the score reduces cleanly to the 5 metadata criteria.
  */
 @Component
 public class MatchingAlgorithm {
@@ -42,9 +50,16 @@ public class MatchingAlgorithm {
     );
 
     private final MatchingProperties properties;
+    private final ClipSimilarityClient clipClient;
 
     public MatchingAlgorithm(MatchingProperties properties) {
+        this(properties, null);
+    }
+
+    @Autowired
+    public MatchingAlgorithm(MatchingProperties properties, @Nullable ClipSimilarityClient clipClient) {
         this.properties = properties;
+        this.clipClient = clipClient;
     }
 
     /**
@@ -88,38 +103,68 @@ public class MatchingAlgorithm {
             return 0.0;
         }
 
+        ScoreBreakdown breakdown = computeBreakdown(item1, item2, true);
+        return breakdown.totalScore;
+    }
+
+    private record ScoreBreakdown(
+            double scoreCategory,
+            double scoreColor,
+            double scoreLocation,
+            double scoreDate,
+            double scoreDescription,
+            Optional<Double> scoreImage,
+            double totalScore
+    ) {}
+
+    private ScoreBreakdown computeBreakdown(Item item1, Item item2, boolean eligiblePair) {
         MatchingProperties.Weights weights = properties.getWeights();
-        double totalWeight = weights.getTotalWeight();
-        if (totalWeight <= 0) {
-            totalWeight = 100.0;
+        double baseWeight = weights.getBaseWeight();
+        if (baseWeight <= 0) {
+            baseWeight = 100.0;
         }
 
-        double scoreCategory = calculateCategoryScore(item1.getCategory(), item2.getCategory());
-        double scoreColor = calculateColorScore(item1.getColor(), item2.getColor());
-        double scoreLocation = calculateLocationScore(item1.getLocation(), item2.getLocation());
-        double scoreDate = calculateDateScore(item1.getEventDate(), item2.getEventDate());
-        double scoreDescription = calculateDescriptionScore(item1.getDescription(), item2.getDescription());
+        double scoreCategory = calculateCategoryScore(item1 != null ? item1.getCategory() : null, item2 != null ? item2.getCategory() : null);
+        double scoreColor = calculateColorScore(item1 != null ? item1.getColor() : null, item2 != null ? item2.getColor() : null);
+        double scoreLocation = calculateLocationScore(item1 != null ? item1.getLocation() : null, item2 != null ? item2.getLocation() : null);
+        double scoreDate = calculateDateScore(item1 != null ? item1.getEventDate() : null, item2 != null ? item2.getEventDate() : null);
+        double scoreDescription = calculateDescriptionScore(item1 != null ? item1.getDescription() : null, item2 != null ? item2.getDescription() : null);
 
+        Optional<Double> scoreImage = Optional.empty();
+        if (eligiblePair && clipClient != null && weights.getImage() > 0 && item1 != null && item2 != null) {
+            scoreImage = clipClient.computeImageSimilarity(item1.getImageUrl(), item2.getImageUrl());
+        }
+
+        double totalWeight = baseWeight;
         double weightedSum = (scoreCategory * weights.getCategory())
                 + (scoreColor * weights.getColor())
                 + (scoreLocation * weights.getLocation())
                 + (scoreDate * weights.getEventDate())
                 + (scoreDescription * weights.getDescription());
 
-        double percentage = (weightedSum / totalWeight) * 100.0;
-        double rounded = Math.round(percentage * 10.0) / 10.0;
+        if (scoreImage.isPresent()) {
+            weightedSum += scoreImage.get() * weights.getImage();
+            totalWeight += weights.getImage();
+        }
 
-        log.debug("Score breakdown for items [{} <-> {}]: Category={}(w={}), Color={}(w={}), " +
-                        "Location={}(w={}), Date={}(w={}), Desc={}(w={}) -> Total={}%",
-                item1.getId(), item2.getId(),
-                scoreCategory, weights.getCategory(),
-                scoreColor, weights.getColor(),
-                scoreLocation, weights.getLocation(),
-                scoreDate, weights.getEventDate(),
-                scoreDescription, weights.getDescription(),
-                rounded);
+        double rounded = 0.0;
+        if (eligiblePair) {
+            double percentage = (weightedSum / totalWeight) * 100.0;
+            rounded = Math.round(percentage * 10.0) / 10.0;
 
-        return rounded;
+            log.debug("Score breakdown for items [{} <-> {}]: Category={}(w={}), Color={}(w={}), " +
+                            "Location={}(w={}), Date={}(w={}), Desc={}(w={}), Image={}(w={}) -> Total={}%",
+                    item1.getId(), item2.getId(),
+                    scoreCategory, weights.getCategory(),
+                    scoreColor, weights.getColor(),
+                    scoreLocation, weights.getLocation(),
+                    scoreDate, weights.getEventDate(),
+                    scoreDescription, weights.getDescription(),
+                    scoreImage.map(s -> String.format("%.3f", s)).orElse("N/A"), weights.getImage(),
+                    rounded);
+        }
+
+        return new ScoreBreakdown(scoreCategory, scoreColor, scoreLocation, scoreDate, scoreDescription, scoreImage, rounded);
     }
 
     /**
@@ -293,41 +338,57 @@ public class MatchingAlgorithm {
         return DIACRITICS_PATTERN.matcher(normalized).replaceAll("");
     }
 
+    private boolean isEligiblePair(Item item1, Item item2) {
+        if (item1 == null || item2 == null) return false;
+        if (item1.getStatus() == ItemStatus.RECOVERED || item2.getStatus() == ItemStatus.RECOVERED) return false;
+        if (item1.getId() != null && item1.getId().equals(item2.getId())) return false;
+        if (item1.getUserId() != null && item1.getUserId().equals(item2.getUserId())) return false;
+        return item1.getType() != null && item2.getType() != null && item1.getType() != item2.getType();
+    }
+
     public com.smartlostfound.Matching.dto.MatchExplanationDto explainMatch(Item item1, Item item2) {
         MatchingProperties.Weights weights = properties.getWeights();
-        double totalWeight = weights.getTotalWeight() <= 0 ? 100.0 : weights.getTotalWeight();
+        ScoreBreakdown breakdown = computeBreakdown(item1, item2, isEligiblePair(item1, item2));
 
-        double scoreCategory = calculateCategoryScore(item1 != null ? item1.getCategory() : null, item2 != null ? item2.getCategory() : null);
-        double scoreColor = calculateColorScore(item1 != null ? item1.getColor() : null, item2 != null ? item2.getColor() : null);
-        double scoreLocation = calculateLocationScore(item1 != null ? item1.getLocation() : null, item2 != null ? item2.getLocation() : null);
-        double scoreDate = calculateDateScore(item1 != null ? item1.getEventDate() : null, item2 != null ? item2.getEventDate() : null);
-        double scoreDescription = calculateDescriptionScore(item1 != null ? item1.getDescription() : null, item2 != null ? item2.getDescription() : null);
+        double scoreCategory = breakdown.scoreCategory();
+        double scoreColor = breakdown.scoreColor();
+        double scoreLocation = breakdown.scoreLocation();
+        double scoreDate = breakdown.scoreDate();
+        double scoreDescription = breakdown.scoreDescription();
+        Optional<Double> scoreImage = breakdown.scoreImage();
 
-        double totalScore = calculateScore(item1, item2);
+        double totalScore = breakdown.totalScore();
         boolean isMatch = isMatch(totalScore);
 
-        java.util.Map<String, Double> criteriaScores = java.util.Map.of(
-                "category", Math.round(scoreCategory * 100.0 * 10.0) / 10.0,
-                "color", Math.round(scoreColor * 100.0 * 10.0) / 10.0,
-                "location", Math.round(scoreLocation * 100.0 * 10.0) / 10.0,
-                "date", Math.round(scoreDate * 100.0 * 10.0) / 10.0,
-                "description", Math.round(scoreDescription * 100.0 * 10.0) / 10.0
-        );
+        Map<String, Double> criteriaScores = new LinkedHashMap<>();
+        criteriaScores.put("category", Math.round(scoreCategory * 100.0 * 10.0) / 10.0);
+        criteriaScores.put("color", Math.round(scoreColor * 100.0 * 10.0) / 10.0);
+        criteriaScores.put("location", Math.round(scoreLocation * 100.0 * 10.0) / 10.0);
+        criteriaScores.put("date", Math.round(scoreDate * 100.0 * 10.0) / 10.0);
+        criteriaScores.put("description", Math.round(scoreDescription * 100.0 * 10.0) / 10.0);
 
-        java.util.Map<String, Double> criteriaWeights = java.util.Map.of(
-                "category", weights.getCategory(),
-                "color", weights.getColor(),
-                "location", weights.getLocation(),
-                "date", weights.getEventDate(),
-                "description", weights.getDescription()
-        );
+        Map<String, Double> criteriaWeights = new LinkedHashMap<>();
+        criteriaWeights.put("category", weights.getCategory());
+        criteriaWeights.put("color", weights.getColor());
+        criteriaWeights.put("location", weights.getLocation());
+        criteriaWeights.put("date", weights.getEventDate());
+        criteriaWeights.put("description", weights.getDescription());
 
-        java.util.Map<String, String> explanations = new java.util.HashMap<>();
+        Map<String, String> explanations = new LinkedHashMap<>();
         explanations.put("category", scoreCategory >= 1.0 ? "Catégorie identique" : (scoreCategory > 0 ? "Catégorie approchante" : "Catégories différentes"));
         explanations.put("color", scoreColor >= 1.0 ? "Couleur identique" : (scoreColor > 0 ? "Couleur similaire ou neutre" : "Couleurs distinctes"));
         explanations.put("location", scoreLocation >= 1.0 ? "Lieu identique" : (scoreLocation > 0 ? "Lieu similaire ou zone proche" : "Lieux différents"));
         explanations.put("date", scoreDate >= 1.0 ? "Même date" : (scoreDate >= 0.7 ? "Dates très proches" : "Écart de dates"));
         explanations.put("description", scoreDescription > 0.5 ? "Mots-clés très proches dans la description" : (scoreDescription > 0 ? "Quelques correspondances de mots-clés" : "Pas de mots-clés communs"));
+
+        if (scoreImage.isPresent()) {
+            double imgVal = scoreImage.get();
+            criteriaScores.put("image", Math.round(imgVal * 100.0 * 10.0) / 10.0);
+            criteriaWeights.put("image", weights.getImage());
+            explanations.put("image", imgVal >= 0.80
+                    ? "Très forte similarité visuelle (CLIP)"
+                    : (imgVal >= 0.60 ? "Similarité visuelle modérée (CLIP)" : "Apparence visuelle différente (CLIP)"));
+        }
 
         return new com.smartlostfound.Matching.dto.MatchExplanationDto(
                 totalScore,

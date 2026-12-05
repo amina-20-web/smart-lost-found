@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     RABBITMQ_EXCHANGE: str = "smartlostfound.exchange"
     RABBITMQ_ITEM_ROUTING_KEY: str = "item.created"
 
+    # Stockage persistant des photos d'objets
+    UPLOAD_DIR: str = "/app/uploads"
+    MAX_IMAGE_SIZE_BYTES: int = 5 * 1024 * 1024  # 5 Mo
+
     # Charge automatiquement les variables depuis .env
     model_config = SettingsConfigDict(
         env_file=".env",

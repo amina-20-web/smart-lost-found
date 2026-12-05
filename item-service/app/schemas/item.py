@@ -19,6 +19,7 @@ class ItemBase(BaseModel):
     location: str = Field(..., min_length=2, max_length=150, description="Lieu de perte ou de découverte", examples=["Bibliothèque universitaire"])
     description: str = Field(..., min_length=2, description="Description détaillée de l'objet", examples=["Sac à dos noir contenant des cahiers et une trousse."])
     date: DateType = Field(..., description="Date à laquelle l'objet a été perdu ou trouvé", examples=["2026-11-15"])
+    image_url: Optional[str] = Field(None, max_length=500, description="URL de la photo de l'objet (optionnelle)")
 
 
 class ItemCreate(ItemBase):
@@ -39,6 +40,7 @@ class ItemUpdate(BaseModel):
     location: Optional[str] = Field(None, min_length=2, max_length=150)
     description: Optional[str] = Field(None, min_length=2)
     date: Optional[DateType] = None
+    image_url: Optional[str] = Field(None, max_length=500)
 
 
 class ItemStatusUpdate(BaseModel):

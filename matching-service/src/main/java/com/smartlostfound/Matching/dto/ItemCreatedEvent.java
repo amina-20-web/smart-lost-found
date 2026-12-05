@@ -65,6 +65,10 @@ public class ItemCreatedEvent implements Serializable {
     @JsonProperty("description")
     private String description;
 
+    @JsonProperty("imageUrl")
+    @JsonAlias({"image_url"})
+    private String imageUrl;
+
     @JsonProperty("date")
     @JsonAlias({"eventDate", "event_date"})
     @JsonFormat(pattern = "yyyy-MM-dd")
@@ -113,6 +117,7 @@ public class ItemCreatedEvent implements Serializable {
         item.setLocation(this.location);
         item.setEventDate(this.date);
         item.setDescription(this.description);
+        item.setImageUrl(this.imageUrl);
         item.setStatus(this.status != null ? ItemStatus.fromString(this.status) : ItemStatus.PENDING);
         item.setCreatedAt(this.createdAt != null ? this.createdAt : LocalDateTime.now());
         return item;
@@ -199,6 +204,14 @@ public class ItemCreatedEvent implements Serializable {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 
     public LocalDate getDate() {

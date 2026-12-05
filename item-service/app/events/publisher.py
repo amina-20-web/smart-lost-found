@@ -50,6 +50,7 @@ def publish_item_created(item: Item) -> bool:
             "location": item.location,
             "description": item.description,
             "date": item.date.isoformat() if hasattr(item.date, "isoformat") else str(item.date),
+            "imageUrl": item.image_url,
             "status": str(item.status.value if hasattr(item.status, "value") else item.status),
             "createdAt": item.created_at.replace(microsecond=0).isoformat() if item.created_at else None
         }

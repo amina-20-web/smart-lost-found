@@ -84,6 +84,43 @@ export const updateItemStatus = async (id, status) => {
 };
 
 /**
+ * Téléverse une image d'objet vers le backend et retourne son URL persistante.
+ * @param {File} file
+ * @returns {Promise<string>}
+ */
+export const uploadItemImage = async (file) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  const { data } = await api.post('/upload', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 20000,
+  });
+  return data.image_url;
+};
+
+/**
+ * Normalise l'URL d'image retournée par le backend pour qu'elle passe toujours par le proxy /api.
+ * Ignore les URLs temporaires blob: et réécrit les URLs internes Docker ou port 8000 direct.
+ * @param {string|null|undefined} rawUrl
+ * @returns {string|null}
+ */
+export const resolveItemImageUrl = (rawUrl) => {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.startsWith('blob:')) return null;
+
+  if (trimmed.startsWith('/api/')) return trimmed;
+  if (trimmed.startsWith('api/')) return `/${trimmed}`;
+
+  const directBackendMatch = trimmed.match(/^https?:\/\/(?:localhost|127\.0\.0\.1|item-service|api-gateway)(?::\d+)?(\/api\/.+)$/i);
+  if (directBackendMatch) {
+    return directBackendMatch[1];
+  }
+
+  return trimmed;
+};
+
+/**
  * Supprime une déclaration d'objet.
  * @param {number} id
  */
@@ -98,5 +135,7 @@ export default {
   createItem,
   updateItem,
   updateItemStatus,
+  uploadItemImage,
+  resolveItemImageUrl,
   deleteItem,
 };

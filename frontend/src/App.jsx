@@ -6,15 +6,15 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Link, NavLink } from 'react-router-dom';
 import {
-  Search, Package, Bell, Home, ChevronDown, Sparkles,
-  Cpu, ArrowRight, Activity,
-  ArrowUpRight, Plus, Layers
+  Package, Bell, Home, ChevronDown, Sparkles, Plus
 } from 'lucide-react';
 
 import NotificationBell from './components/NotificationBell.jsx';
 import ToastContainer, { useToasts } from './components/ToastNotification.jsx';
+import HomeFeedPage from './pages/HomeFeedPage.jsx';
 import NotificationsPage from './pages/NotificationsPage.jsx';
 import ItemsPage from './pages/ItemsPage.jsx';
+import ItemDetailPage from './pages/ItemDetailPage.jsx';
 import CreateItemPage from './pages/CreateItemPage.jsx';
 import MatchesPage from './pages/MatchesPage.jsx';
 import MatchingDashboardPage from './pages/MatchingDashboardPage.jsx';
@@ -318,39 +318,30 @@ const Navbar = ({
         </Link>
 
         {/* Liens de navigation centraux */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', flexWrap: 'wrap' }}>
           <NavLink
             to="/"
             end
             className={({ isActive }) => `slf-nav-item${isActive ? ' active' : ''}`}
           >
             <Home size={15} />
-            <span>Accueil</span>
-          </NavLink>
-
-          <NavLink
-            to="/items?type=LOST"
-            className={({ isActive }) => `slf-nav-item${isActive ? ' active' : ''}`}
-          >
-            <Search size={15} />
-            <span>Objets perdus</span>
-          </NavLink>
-
-          <NavLink
-            to="/items?type=FOUND"
-            className={({ isActive }) => `slf-nav-item${isActive ? ' active' : ''}`}
-          >
-            <Package size={15} />
-            <span>Objets trouvés</span>
+            <span>Fil d&apos;annonces</span>
           </NavLink>
 
           <NavLink
             to="/items"
-            end
             className={({ isActive }) => `slf-nav-item${isActive ? ' active' : ''}`}
           >
-            <Layers size={15} />
-            <span>Tous les objets</span>
+            <Package size={15} />
+            <span>Mes objets</span>
+          </NavLink>
+
+          <NavLink
+            to="/matches"
+            className={({ isActive }) => `slf-nav-item${isActive ? ' active' : ''}`}
+          >
+            <Sparkles size={15} />
+            <span>Correspondances</span>
           </NavLink>
 
           <NavLink
@@ -363,18 +354,10 @@ const Navbar = ({
               <span className="slf-nav-unread-pill">{unreadCount}</span>
             )}
           </NavLink>
-
-          <NavLink
-            to="/matching"
-            className={({ isActive }) => `slf-nav-item${isActive ? ' active' : ''}`}
-          >
-            <Sparkles size={15} />
-            <span>Matching</span>
-          </NavLink>
         </div>
 
-        {/* Côté droit : Bouton Déclarer + Cloche + Sélecteur Utilisateur */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexShrink: 0 }}>
+        {/* Côté droit : Bouton Publier + Cloche + Sélecteur Utilisateur */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexShrink: 0 }}>
           <Link
             to="/create-item"
             style={{
@@ -383,7 +366,7 @@ const Navbar = ({
               gap: '0.35rem',
               background: 'linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%)',
               color: '#FFFFFF',
-              padding: '0.38rem 0.85rem',
+              padding: '0.4rem 0.85rem',
               borderRadius: '999px',
               fontSize: '0.8rem',
               fontWeight: 700,
@@ -391,7 +374,7 @@ const Navbar = ({
               boxShadow: '0 2px 8px rgba(79, 70, 229, 0.3)',
             }}
           >
-            <Plus size={14} /> Déclarer
+            <Plus size={14} /> Publier
           </Link>
 
           <NotificationBell
@@ -692,11 +675,15 @@ const App = () => {
         <Routes>
           <Route
             path="/"
-            element={<HomePage notifications={notifications} unreadCount={unreadCount} />}
+            element={<HomeFeedPage />}
           />
           <Route
             path="/items"
             element={<ItemsPage userId={userId} />}
+          />
+          <Route
+            path="/items/:id"
+            element={<ItemDetailPage userId={userId} />}
           />
           <Route
             path="/create-item"
@@ -733,13 +720,13 @@ const App = () => {
           />
           <Route
             path="*"
-            element={<HomePage notifications={notifications} unreadCount={unreadCount} />}
+            element={<HomeFeedPage />}
           />
         </Routes>
       </main>
 
       <footer className="slf-footer-clean">
-        Smart Lost &amp; Found © 2026 — Items Service · Matching Service · Notification Service · Spring Cloud Gateway · RabbitMQ
+        Smart Lost &amp; Found © 2026 — Plateforme campus d&apos;entraide pour retrouver vos objets perdus
       </footer>
 
       <ToastContainer toasts={toasts} onDismiss={removeToast} />

@@ -25,6 +25,7 @@ public class MatchingProperties {
         private double location = 25.0;
         private double eventDate = 15.0;
         private double description = 10.0;
+        private double image = 25.0;
 
         public double getCategory() {
             return category;
@@ -66,8 +67,20 @@ public class MatchingProperties {
             this.description = description;
         }
 
-        public double getTotalWeight() {
+        public double getImage() {
+            return image;
+        }
+
+        public void setImage(double image) {
+            this.image = image;
+        }
+
+        public double getBaseWeight() {
             return category + color + location + eventDate + description;
+        }
+
+        public double getTotalWeight() {
+            return getBaseWeight() + image;
         }
     }
 

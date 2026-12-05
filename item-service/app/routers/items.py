@@ -3,10 +3,15 @@ Contrôleur REST (Router) pour les opérations CRUD sur les objets (Items).
 Préfixe : /api/items
 """
 
+import os
+import re
+import uuid
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, status, BackgroundTasks
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, status, BackgroundTasks
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.database import get_db
 from app.events.publisher import publish_item_created
 from app.models.item import ItemType, ItemStatus
@@ -22,6 +27,96 @@ router = APIRouter(
     prefix="/api/items",
     tags=["Objets (Lost & Found)"]
 )
+
+ALLOWED_IMAGE_EXTENSIONS = {
+    "image/jpeg": ".jpg",
+    "image/jpg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+    "image/gif": ".gif",
+}
+SAFE_FILENAME_RE = re.compile(r"^[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp|gif)$")
+
+
+def _is_valid_image_bytes(data: bytes) -> bool:
+    """Vérifie les signatures magiques des formats image supportés (JPEG, PNG, GIF, WEBP)."""
+    if len(data) < 12:
+        return False
+    if data.startswith(b"\xff\xd8\xff"):
+        return True
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return True
+    if data.startswith((b"GIF87a", b"GIF89a")):
+        return True
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return True
+    return False
+
+
+async def _save_uploaded_image(file: UploadFile) -> str:
+    """Valide et sauvegarde une image sur disque, puis retourne son URL publique relative."""
+    content_type = (file.content_type or "").lower()
+    ext = ALLOWED_IMAGE_EXTENSIONS.get(content_type)
+    if not ext and file.filename:
+        _, raw_ext = os.path.splitext(file.filename.lower())
+        if raw_ext in {".jpg", ".jpeg", ".png", ".webp", ".gif"}:
+            ext = ".jpg" if raw_ext == ".jpeg" else raw_ext
+
+    if not ext:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Format d'image non supporté. Formats acceptés : JPG, PNG, WEBP, GIF."
+        )
+
+    data = await file.read()
+    if not data:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Le fichier image est vide."
+        )
+    if len(data) > settings.MAX_IMAGE_SIZE_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="L'image dépasse la taille maximale autorisée (5 Mo)."
+        )
+    if not _is_valid_image_bytes(data):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Le contenu du fichier ne correspond pas à une image valide."
+        )
+
+    os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
+    filename = f"{uuid.uuid4().hex}{ext}"
+    filepath = os.path.join(settings.UPLOAD_DIR, filename)
+    with open(filepath, "wb") as f:
+        f.write(data)
+
+    return f"/api/items/uploads/{filename}"
+
+
+@router.post(
+    "/upload",
+    status_code=status.HTTP_201_CREATED,
+    summary="Téléverser une photo d'objet"
+)
+async def upload_item_image(file: UploadFile = File(...)):
+    """Valide et stocke une image sur le disque persistant, et retourne son URL."""
+    image_url = await _save_uploaded_image(file)
+    return {"image_url": image_url}
+
+
+@router.get(
+    "/uploads/{filename}",
+    summary="Récupérer une photo d'objet téléversée"
+)
+def get_uploaded_image(filename: str):
+    """Sert un fichier image stocké dans le dossier persistant des uploads."""
+    if not SAFE_FILENAME_RE.match(filename):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Nom de fichier invalide.")
+    filepath = os.path.join(settings.UPLOAD_DIR, filename)
+    if not os.path.isfile(filepath):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image introuvable.")
+    return FileResponse(filepath)
 
 
 @router.post(

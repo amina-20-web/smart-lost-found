@@ -15,6 +15,7 @@ public class ItemDto {
     private String location;
     private LocalDate eventDate;
     private String description;
+    private String imageUrl;
     private ItemStatus status;
 
     public ItemDto() {
@@ -32,6 +33,7 @@ public class ItemDto {
         dto.setLocation(item.getLocation());
         dto.setEventDate(item.getEventDate());
         dto.setDescription(item.getDescription());
+        dto.setImageUrl(item.getImageUrl());
         dto.setStatus(item.getStatus());
         return dto;
     }
@@ -47,6 +49,7 @@ public class ItemDto {
         item.setLocation(this.location);
         item.setEventDate(this.eventDate);
         item.setDescription(this.description);
+        item.setImageUrl(this.imageUrl);
         item.setStatus(this.status != null ? this.status : ItemStatus.PENDING);
         return item;
     }
@@ -121,6 +124,14 @@ public class ItemDto {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 
     public ItemStatus getStatus() {

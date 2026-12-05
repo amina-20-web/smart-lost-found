@@ -50,6 +50,7 @@ class Item(Base):
     location = Column(String(150), nullable=False)
     description = Column(Text, nullable=False)
     date = Column(Date, nullable=False)
+    image_url = Column(String(500), nullable=True)
     
     status = Column(
         SQLEnum(ItemStatus),
