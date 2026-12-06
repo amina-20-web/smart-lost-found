@@ -2,50 +2,106 @@ package com.smartlostfound.notification.service;
 
 import com.smartlostfound.notification.entity.Notification;
 import com.smartlostfound.notification.repository.NotificationRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
 
-    // Injection de dépendance par constructeur (bonne pratique Spring Boot)
     public NotificationService(NotificationRepository notificationRepository) {
         this.notificationRepository = notificationRepository;
     }
 
-    // 1. Créer et sauvegarder une nouvelle notification
+    @Transactional
     public Notification createNotification(Long userId, Long lostItemId, Long foundItemId, Double score, String message) {
+        String derivedType = (lostItemId != null || foundItemId != null || score != null) ? "MATCHING" : "GENERAL";
+        String derivedTitle = "MATCHING".equals(derivedType) ? "Nouvelle correspondance trouvée !" : "Notification";
+        return createNotification(userId, lostItemId, foundItemId, null, score, derivedType, derivedTitle, message, null, null);
+    }
+
+    @Transactional
+    public Notification createNotification(
+            Long userId,
+            Long lostItemId,
+            Long foundItemId,
+            Long matchId,
+            Double score,
+            String type,
+            String title,
+            String message,
+            String lostItemTitle,
+            String foundItemTitle
+    ) {
+        if ("MATCHING".equalsIgnoreCase(type) && userId != null && lostItemId != null && foundItemId != null) {
+            Optional<Notification> existing = notificationRepository
+                    .findFirstByUserIdAndLostItemIdAndFoundItemId(userId, lostItemId, foundItemId);
+            if (existing.isPresent()) {
+                return existing.get();
+            }
+        }
+
         Notification notification = new Notification(userId, lostItemId, foundItemId, score, message);
+        notification.setMatchId(matchId);
+        notification.setType(type != null && !type.isBlank() ? type.toUpperCase() : notification.getType());
+        if (title != null && !title.isBlank()) {
+            notification.setTitle(title);
+        }
+        notification.setLostItemTitle(lostItemTitle);
+        notification.setFoundItemTitle(foundItemTitle);
         return notificationRepository.save(notification);
     }
 
-    // 2. Récupérer toutes les notifications d'un utilisateur
+    @Transactional(readOnly = true)
     public List<Notification> getNotificationsByUserId(Long userId) {
         return notificationRepository.findByUserIdOrderByCreatedAtDesc(userId);
     }
 
-    // 3. Récupérer uniquement les notifications non lues d'un utilisateur
+    @Transactional(readOnly = true)
+    public List<Notification> getNotificationsByUserId(Long userId, String typeFilter) {
+        List<Notification> all = notificationRepository.findByUserIdOrderByCreatedAtDesc(userId);
+        if (typeFilter == null || typeFilter.isBlank() || "ALL".equalsIgnoreCase(typeFilter)) {
+            return all;
+        }
+        String normalized = typeFilter.trim().toUpperCase();
+        return all.stream()
+                .filter(n -> normalized.equalsIgnoreCase(n.getType()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<Notification> getUnreadNotificationsByUserId(Long userId) {
         return notificationRepository.findByUserIdAndReadFalseOrderByCreatedAtDesc(userId);
     }
 
-    // 4. Compter les notifications non lues d'un utilisateur
+    @Transactional(readOnly = true)
     public long getUnreadCount(Long userId) {
         return notificationRepository.countByUserIdAndReadFalse(userId);
     }
 
-    // 5. Marquer une notification spécifique comme lue
+    @Transactional(readOnly = true)
+    public Notification getNotificationById(Long notificationId) {
+        return notificationRepository.findById(notificationId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Notification introuvable avec l'ID : " + notificationId
+                ));
+    }
+
+    @Transactional
     public Notification markAsRead(Long notificationId) {
-        Notification notification = notificationRepository.findById(notificationId)
-                .orElseThrow(() -> new RuntimeException("Notification introuvable avec l'ID : " + notificationId));
+        Notification notification = getNotificationById(notificationId);
         notification.setRead(true);
         return notificationRepository.save(notification);
     }
 
-    // 6. Marquer toutes les notifications d'un utilisateur comme lues
+    @Transactional
     public void markAllAsRead(Long userId) {
         List<Notification> unreadList = notificationRepository.findByUserIdAndReadFalseOrderByCreatedAtDesc(userId);
         for (Notification notification : unreadList) {
@@ -54,10 +110,13 @@ public class NotificationService {
         notificationRepository.saveAll(unreadList);
     }
 
-    // 7. Supprimer une notification
+    @Transactional
     public void deleteNotification(Long notificationId) {
         if (!notificationRepository.existsById(notificationId)) {
-            throw new RuntimeException("Notification introuvable avec l'ID : " + notificationId);
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Notification introuvable avec l'ID : " + notificationId
+            );
         }
         notificationRepository.deleteById(notificationId);
     }

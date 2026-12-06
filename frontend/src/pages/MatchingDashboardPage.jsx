@@ -3,13 +3,9 @@ import { Link } from 'react-router-dom';
 import {
   Sparkles,
   Layers,
-  Award,
   CheckCircle2,
   Clock,
-  XCircle,
-  TrendingUp,
   RefreshCw,
-  Search,
   Package,
   ArrowRight
 } from 'lucide-react';
@@ -45,16 +41,15 @@ const MatchingDashboardPage = () => {
 
   return (
     <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '2rem 1.5rem 4rem' }}>
-      {/* En-tête */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem' }}>
         <div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#4F46E5', fontWeight: 700, fontSize: '0.85rem', marginBottom: '0.4rem' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: 'var(--slf-accent)', fontWeight: 700, fontSize: '0.85rem', marginBottom: '0.4rem' }}>
             <Sparkles size={16} /> TABLEAU DE BORD
           </div>
-          <h1 style={{ fontSize: '1.85rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+          <h1 style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--slf-text)', margin: 0 }}>
             Activité de Matching
           </h1>
-          <p style={{ color: '#64748B', fontSize: '0.92rem', margin: '0.35rem 0 0' }}>
+          <p style={{ color: 'var(--slf-text-muted)', fontSize: '0.92rem', margin: '0.35rem 0 0' }}>
             Indicateurs clés, distribution des statuts et rapprochements récents en temps réel.
           </p>
         </div>
@@ -68,89 +63,87 @@ const MatchingDashboardPage = () => {
             gap: '0.4rem',
             padding: '0.55rem 0.95rem',
             borderRadius: '10px',
-            border: '1px solid #E2E8F0',
-            background: '#FFFFFF',
-            color: '#334155',
+            border: '1px solid var(--slf-border)',
+            background: 'var(--slf-surface)',
+            color: 'var(--slf-text-secondary)',
             fontSize: '0.85rem',
             fontWeight: 600,
             cursor: loading ? 'not-allowed' : 'pointer',
-            boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+            boxShadow: 'var(--slf-shadow-sm)',
           }}
         >
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Actualiser
+          <RefreshCw size={14} className={loading ? 'spin' : ''} /> Actualiser
         </button>
       </div>
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '4rem 1rem', color: '#64748B' }}>
-          <RefreshCw size={28} className="animate-spin" style={{ margin: '0 auto 0.75rem', color: '#4F46E5' }} />
+        <div style={{ textAlign: 'center', padding: '4rem 1rem', color: 'var(--slf-text-muted)' }}>
+          <RefreshCw size={28} className="spin" style={{ margin: '0 auto 0.75rem', color: 'var(--slf-accent)' }} />
           <p style={{ fontSize: '0.9rem', fontWeight: 600 }}>Chargement des statistiques...</p>
         </div>
       ) : error ? (
-        <div style={{ padding: '2rem', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: '12px', textAlign: 'center' }}>
-          <p style={{ color: '#991B1B', fontWeight: 600, margin: 0 }}>{error}</p>
+        <div style={{ padding: '2rem', background: 'var(--slf-danger-bg)', border: '1px solid var(--slf-danger-border)', borderRadius: '12px', textAlign: 'center' }}>
+          <p style={{ color: 'var(--slf-danger-heading)', fontWeight: 600, margin: 0 }}>{error}</p>
         </div>
       ) : (
         <>
-          {/* Grille de KPI */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
-            <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '1.25rem', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#64748B', fontSize: '0.82rem', fontWeight: 600 }}>
+            <div style={{ background: 'var(--slf-surface)', border: '1px solid var(--slf-border)', borderRadius: '12px', padding: '1.25rem', boxShadow: 'var(--slf-shadow-sm)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'var(--slf-text-muted)', fontSize: '0.82rem', fontWeight: 600 }}>
                 Total Rapprochements
-                <Layers size={16} color="#4F46E5" />
+                <Layers size={16} color="var(--slf-accent)" />
               </div>
-              <div style={{ fontSize: '2rem', fontWeight: 800, color: '#0F172A', marginTop: '0.5rem' }}>
+              <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--slf-text)', marginTop: '0.5rem' }}>
                 {stats?.totalMatches || 0}
               </div>
-              <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '0.25rem' }}>
-                Score moyen : <strong>{stats?.averageScore || 0}%</strong>
+              <div style={{ fontSize: '0.75rem', color: 'var(--slf-text-muted)', marginTop: '0.25rem' }}>
+                Score moyen : <strong style={{ color: 'var(--slf-text)' }}>{stats?.averageScore || 0}%</strong>
               </div>
             </div>
 
-            <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '1.25rem', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#64748B', fontSize: '0.82rem', fontWeight: 600 }}>
+            <div style={{ background: 'var(--slf-surface)', border: '1px solid var(--slf-border)', borderRadius: '12px', padding: '1.25rem', boxShadow: 'var(--slf-shadow-sm)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'var(--slf-text-muted)', fontSize: '0.82rem', fontWeight: 600 }}>
                 Notifiés aux propriétaires
-                <Clock size={16} color="#2563EB" />
+                <Clock size={16} color="var(--slf-info-text)" />
               </div>
-              <div style={{ fontSize: '2rem', fontWeight: 800, color: '#2563EB', marginTop: '0.5rem' }}>
+              <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--slf-info-text)', marginTop: '0.5rem' }}>
                 {stats?.notifiedMatches || 0}
               </div>
-              <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '0.25rem' }}>
+              <div style={{ fontSize: '0.75rem', color: 'var(--slf-text-muted)', marginTop: '0.25rem' }}>
                 En attente de confirmation
               </div>
             </div>
 
-            <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '1.25rem', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#64748B', fontSize: '0.82rem', fontWeight: 600 }}>
+            <div style={{ background: 'var(--slf-surface)', border: '1px solid var(--slf-border)', borderRadius: '12px', padding: '1.25rem', boxShadow: 'var(--slf-shadow-sm)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'var(--slf-text-muted)', fontSize: '0.82rem', fontWeight: 600 }}>
                 Correspondances Confirmées
-                <CheckCircle2 size={16} color="#059669" />
+                <CheckCircle2 size={16} color="var(--slf-found-text)" />
               </div>
-              <div style={{ fontSize: '2rem', fontWeight: 800, color: '#059669', marginTop: '0.5rem' }}>
+              <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--slf-found-text)', marginTop: '0.5rem' }}>
                 {stats?.confirmedMatches || 0}
               </div>
-              <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '0.25rem' }}>
+              <div style={{ fontSize: '0.75rem', color: 'var(--slf-text-muted)', marginTop: '0.25rem' }}>
                 Objets restitués
               </div>
             </div>
 
-            <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '1.25rem', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#64748B', fontSize: '0.82rem', fontWeight: 600 }}>
-                Base d'Objets Actifs
-                <Package size={16} color="#7C3AED" />
+            <div style={{ background: 'var(--slf-surface)', border: '1px solid var(--slf-border)', borderRadius: '12px', padding: '1.25rem', boxShadow: 'var(--slf-shadow-sm)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'var(--slf-text-muted)', fontSize: '0.82rem', fontWeight: 600 }}>
+                Base d&apos;Objets Actifs
+                <Package size={16} color="#8B5CF6" />
               </div>
-              <div style={{ fontSize: '2rem', fontWeight: 800, color: '#0F172A', marginTop: '0.5rem' }}>
+              <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--slf-text)', marginTop: '0.5rem' }}>
                 {stats?.totalItems || 0}
               </div>
-              <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '0.25rem' }}>
+              <div style={{ fontSize: '0.75rem', color: 'var(--slf-text-muted)', marginTop: '0.25rem' }}>
                 {stats?.lostItems || 0} perdus · {stats?.foundItems || 0} trouvés
               </div>
             </div>
           </div>
 
-          {/* Rapprochements Récents */}
-          <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '14px', padding: '1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
+          <div style={{ background: 'var(--slf-surface)', border: '1px solid var(--slf-border)', borderRadius: '14px', padding: '1.5rem', boxShadow: 'var(--slf-shadow-sm)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-              <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+              <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--slf-text)', margin: 0 }}>
                 Dernières Correspondances
               </h2>
               <Link
@@ -158,7 +151,7 @@ const MatchingDashboardPage = () => {
                 style={{
                   fontSize: '0.82rem',
                   fontWeight: 700,
-                  color: '#4F46E5',
+                  color: 'var(--slf-accent)',
                   textDecoration: 'none',
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -170,7 +163,7 @@ const MatchingDashboardPage = () => {
             </div>
 
             {recentMatches.length === 0 ? (
-              <p style={{ color: '#64748B', fontSize: '0.88rem', margin: 0 }}>Aucune correspondance récente.</p>
+              <p style={{ color: 'var(--slf-text-muted)', fontSize: '0.88rem', margin: 0 }}>Aucune correspondance récente.</p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 {recentMatches.map((m) => (
@@ -181,14 +174,14 @@ const MatchingDashboardPage = () => {
                       alignItems: 'center',
                       justifyContent: 'space-between',
                       padding: '0.85rem 1rem',
-                      background: '#F8FAFC',
+                      background: 'var(--slf-surface-muted)',
                       borderRadius: '10px',
-                      border: '1px solid #F1F5F9',
+                      border: '1px solid var(--slf-border-subtle)',
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                       <ScoreBadge score={m.score} size="sm" />
-                      <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>
+                      <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--slf-text-secondary)' }}>
                         Perdu #{m.lostItemId} ↔ Trouvé #{m.foundItemId}
                       </span>
                     </div>
@@ -200,7 +193,7 @@ const MatchingDashboardPage = () => {
                         style={{
                           fontSize: '0.78rem',
                           fontWeight: 700,
-                          color: '#4F46E5',
+                          color: 'var(--slf-accent)',
                           textDecoration: 'none',
                         }}
                       >

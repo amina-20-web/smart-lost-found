@@ -1,14 +1,16 @@
 /**
  * App.jsx — Smart Lost & Found
- * Intégration complète : Auth JWT + Items Service + Matching Service + Notification Service
+ * Intégration complète : Auth JWT + Items Service + Matching Service + Notification Service + Thème Light/Dark
  */
 
 import React, { useState, useCallback, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Link, NavLink } from 'react-router-dom';
 import {
-  Package, Bell, Home, Sparkles, Plus, LogOut
+  Package, Bell, Home, Sparkles, Plus, LogOut,
+  LogIn, UserPlus, Sun, Moon
 } from 'lucide-react';
 
+import { useTheme } from './context/ThemeContext.jsx';
 import NotificationBell from './components/NotificationBell.jsx';
 import ToastContainer, { useToasts } from './components/ToastNotification.jsx';
 import HomeFeedPage from './pages/HomeFeedPage.jsx';
@@ -21,8 +23,11 @@ import MatchingDashboardPage from './pages/MatchingDashboardPage.jsx';
 import MatchDetailPage from './pages/MatchDetailPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
+import ProfilePage from './pages/ProfilePage.jsx';
+import EditProfilePage from './pages/EditProfilePage.jsx';
 
 import authService from './services/authService.js';
+import { resolveItemImageUrl } from './services/itemService.js';
 import {
   markAsRead,
   markAllAsRead,
@@ -30,202 +35,82 @@ import {
   useNotificationPolling,
 } from './services/notificationService.js';
 
-// ── Styles CSS injectés pour l'Application & la Navbar ──
+// ── Styles CSS thématisés pour l'Application & la Navbar ──
 const APP_CSS = `
-  /* ── Navbar Flottante Translucide ── */
   .slf-navbar-glass {
     position: sticky;
     top: 0;
     z-index: 1000;
-    background: rgba(255, 255, 255, 0.85);
+    background: var(--slf-navbar-bg);
     backdrop-filter: blur(16px) saturate(180%);
     -webkit-backdrop-filter: blur(16px) saturate(180%);
-    border-bottom: 1px solid rgba(226, 232, 240, 0.75);
-    padding: 0.75rem 0;
-    transition: all 0.2s ease;
+    border-bottom: 1px solid var(--slf-border);
+    padding: 0.68rem 0;
   }
   .slf-navbar-glass.scrolled {
-    background: rgba(255, 255, 255, 0.94);
-    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.08);
-    border-bottom-color: rgba(226, 232, 240, 0.95);
+    background: var(--slf-navbar-scrolled);
+    box-shadow: var(--slf-shadow-md);
+  }
+
+  .slf-navbar-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
   }
 
   .slf-logo-text {
     font-weight: 800;
-    font-size: 1.12rem;
+    font-size: 1.08rem;
     letter-spacing: -0.03em;
-    background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+    background: linear-gradient(135deg, #4F46E5 0%, #8B5CF6 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
+    white-space: nowrap;
   }
 
-  /* ── Liens de Navigation ── */
-  .slf-nav-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.42rem 0.8rem;
-    border-radius: 999px;
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: #475569;
-    text-decoration: none;
-    transition: all 0.15s ease;
-  }
-  .slf-nav-item:hover {
-    background: #F1F5F9;
-    color: #0F172A;
-  }
-  .slf-nav-item.active {
-    background: #EEF2FF;
-    color: #4F46E5;
-    font-weight: 700;
-  }
-  .slf-nav-unread-pill {
-    background: #EF4444;
-    color: #FFFFFF;
-    font-size: 0.68rem;
-    font-weight: 800;
-    padding: 0.08rem 0.42rem;
-    border-radius: 999px;
-    line-height: 1.2;
-  }
-
-  /* ── Badge Utilisateur Connecté ── */
-  .slf-user-selector {
+  .slf-nav-group {
     display: flex;
     align-items: center;
-    gap: 0.45rem;
-    background: #FFFFFF;
-    border: 1px solid rgba(226, 232, 240, 0.85);
-    border-radius: 999px;
-    padding: 0.22rem 0.75rem 0.22rem 0.28rem;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-    transition: all 0.15s ease;
+    gap: 0.35rem;
   }
-  .slf-user-selector:hover {
-    border-color: #C7D2FE;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
-  }
+
   .slf-user-avatar {
-    width: 26px; height: 26px;
+    width: 26px;
+    height: 26px;
     border-radius: 50%;
     background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
     color: #FFFFFF;
     font-size: 0.72rem;
     font-weight: 800;
-    display: flex; align-items: center; justify-content: center;
-  }
-
-  /* ── Hero & Bento Grid (Page d'Accueil) ── */
-  .slf-hero-container {
-    max-width: 1180px;
-    margin: 0 auto;
-    padding: 3.5rem 1.5rem 4.5rem;
-    text-align: center;
-  }
-  .slf-hero-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    background: #EEF2FF;
-    border: 1px solid #C7D2FE;
-    color: #4338CA;
-    padding: 0.35rem 0.9rem;
-    border-radius: 999px;
-    font-size: 0.78rem;
-    font-weight: 700;
-    margin-bottom: 1.4rem;
-  }
-  .slf-badge-pulse-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #4F46E5;
-  }
-  .slf-hero-headline {
-    font-size: clamp(2rem, 4vw, 3rem);
-    font-weight: 800;
-    color: #0F172A;
-    line-height: 1.15;
-    letter-spacing: -0.03em;
-    max-width: 780px;
-    margin: 0 auto 1.1rem;
-  }
-  .slf-hero-gradient-text {
-    background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-  .slf-hero-subtitle {
-    font-size: 1.02rem;
-    color: #64748B;
-    max-width: 640px;
-    margin: 0 auto 2rem;
-    line-height: 1.6;
-  }
-  .slf-hero-buttons {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.9rem;
-    flex-wrap: wrap;
-    margin-bottom: 3.5rem;
-  }
-  .slf-cta-primary {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
-    color: #FFFFFF;
-    padding: 0.75rem 1.4rem;
-    border-radius: 12px;
-    font-size: 0.9rem;
-    font-weight: 700;
-    text-decoration: none;
-    box-shadow: 0 8px 20px -4px rgba(79, 70, 229, 0.4);
-  }
-  .slf-cta-secondary {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    background: #FFFFFF;
-    color: #1E293B;
-    border: 1px solid #CBD5E1;
-    padding: 0.75rem 1.35rem;
-    border-radius: 12px;
-    font-size: 0.9rem;
-    font-weight: 700;
-    text-decoration: none;
-  }
-  .slf-bento-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 1.35rem;
-    text-align: left;
-  }
-  .slf-bento-card {
-    background: #FFFFFF;
-    border: 1px solid rgba(226, 232, 240, 0.9);
-    border-radius: 20px;
-    padding: 1.5rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.05);
   }
 
-  /* ── Footer ── */
   .slf-footer-clean {
-    background: #0F172A;
-    color: rgba(255, 255, 255, 0.4);
+    background: var(--slf-footer-bg);
+    color: var(--slf-footer-text);
     text-align: center;
     padding: 1.2rem 1.5rem;
     font-size: 0.78rem;
     letter-spacing: 0.02em;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    border-top: 1px solid var(--slf-footer-border);
+  }
+
+  @media (max-width: 640px) {
+    .slf-navbar-inner {
+      padding: 0 0.85rem;
+      gap: 0.5rem;
+    }
+    .slf-logo-text {
+      font-size: 0.96rem;
+    }
   }
 `;
 
@@ -237,7 +122,7 @@ if (typeof document !== 'undefined' && !document.getElementById('slf-app-styles'
 }
 
 // ─────────────────────────────────────────────────────────────────
-//  Barre de Navigation Unifiée
+//  Barre de Navigation Unifiée (Icônes uniquement + Tooltips + Thème)
 // ─────────────────────────────────────────────────────────────────
 const Navbar = ({
   notifications,
@@ -247,7 +132,13 @@ const Navbar = ({
   currentUser,
   onLogout,
 }) => {
+  const { isDark, toggleTheme } = useTheme();
   const [isScrolled, setIsScrolled] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [currentUser?.avatar_url]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -257,27 +148,21 @@ const Navbar = ({
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  const themeLabel = isDark ? 'Passer en mode clair' : 'Passer en mode sombre';
+  const profileLabel = currentUser
+    ? `Mon profil (${currentUser.full_name || currentUser.email})`
+    : 'Mon profil';
+
   return (
-    <nav className={`slf-navbar-glass${isScrolled ? ' scrolled' : ''}`}>
-      <div
-        style={{
-          maxWidth: 1240,
-          margin: '0 auto',
-          padding: '0 1.5rem',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '1rem',
-          flexWrap: 'wrap',
-        }}
-      >
+    <nav className={`slf-navbar-glass${isScrolled ? ' scrolled' : ''}`} aria-label="Navigation principale">
+      <div className="slf-navbar-inner">
         {/* Logo */}
         <Link
           to="/"
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '0.65rem',
+            gap: '0.6rem',
             textDecoration: 'none',
           }}
         >
@@ -300,64 +185,60 @@ const Navbar = ({
           <span className="slf-logo-text">Smart Lost &amp; Found</span>
         </Link>
 
-        {/* Liens de navigation centraux */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', flexWrap: 'wrap' }}>
+        {/* Liens de navigation centraux (icônes uniquement + tooltips) */}
+        <div className="slf-nav-group">
           <NavLink
             to="/"
             end
-            className={({ isActive }) => `slf-nav-item${isActive ? ' active' : ''}`}
+            aria-label="Fil d'annonces"
+            className={({ isActive }) => `slf-icon-btn${isActive ? ' active' : ''}`}
           >
-            <Home size={15} />
-            <span>Fil d&apos;annonces</span>
+            <Home size={19} />
+            <span className="slf-tooltip" aria-hidden="true">Fil d&apos;annonces</span>
           </NavLink>
 
           <NavLink
             to="/items"
-            className={({ isActive }) => `slf-nav-item${isActive ? ' active' : ''}`}
+            aria-label="Mes objets"
+            className={({ isActive }) => `slf-icon-btn${isActive ? ' active' : ''}`}
           >
-            <Package size={15} />
-            <span>Mes objets</span>
+            <Package size={19} />
+            <span className="slf-tooltip" aria-hidden="true">Mes objets</span>
           </NavLink>
 
           <NavLink
             to="/matches"
-            className={({ isActive }) => `slf-nav-item${isActive ? ' active' : ''}`}
+            aria-label="Correspondances"
+            className={({ isActive }) => `slf-icon-btn${isActive ? ' active' : ''}`}
           >
-            <Sparkles size={15} />
-            <span>Correspondances</span>
+            <Sparkles size={19} />
+            <span className="slf-tooltip" aria-hidden="true">Correspondances</span>
           </NavLink>
 
           <NavLink
             to="/notifications"
-            className={({ isActive }) => `slf-nav-item${isActive ? ' active' : ''}`}
+            aria-label={unreadCount > 0 ? `Notifications (${unreadCount} non lues)` : 'Notifications'}
+            className={({ isActive }) => `slf-icon-btn${isActive ? ' active' : ''}`}
           >
-            <Bell size={15} />
-            <span>Notifications</span>
+            <Bell size={19} />
             {unreadCount > 0 && (
-              <span className="slf-nav-unread-pill">{unreadCount}</span>
+              <span className="slf-icon-badge" aria-hidden="true">
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </span>
             )}
+            <span className="slf-tooltip" aria-hidden="true">Notifications</span>
           </NavLink>
         </div>
 
-        {/* Côté droit : Bouton Publier + Cloche + Profil / Auth */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexShrink: 0 }}>
+        {/* Actions droite (icônes uniquement : Publier, Cloche, Thème, Profil / Auth) */}
+        <div className="slf-nav-group" style={{ flexShrink: 0 }}>
           <Link
             to="/create-item"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-              background: 'linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%)',
-              color: '#FFFFFF',
-              padding: '0.4rem 0.85rem',
-              borderRadius: '999px',
-              fontSize: '0.8rem',
-              fontWeight: 700,
-              textDecoration: 'none',
-              boxShadow: '0 2px 8px rgba(79, 70, 229, 0.3)',
-            }}
+            aria-label="Publier une annonce"
+            className="slf-icon-btn primary"
           >
-            <Plus size={14} /> Publier
+            <Plus size={19} />
+            <span className="slf-tooltip" aria-hidden="true">Publier une annonce</span>
           </Link>
 
           <NotificationBell
@@ -367,73 +248,77 @@ const Navbar = ({
             onMarkAllRead={onMarkAllRead}
           />
 
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="slf-icon-btn outlined"
+            aria-label={themeLabel}
+            aria-pressed={isDark}
+          >
+            {isDark ? <Sun size={18} color="#FBBF24" /> : <Moon size={18} />}
+            <span className="slf-tooltip" aria-hidden="true">{themeLabel}</span>
+          </button>
+
           {currentUser ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-              <div
-                className="slf-user-selector"
-                style={{ cursor: 'default' }}
-                title={`Connecté : ${currentUser.email}`}
+            <>
+              <NavLink
+                to="/profile"
+                aria-label={profileLabel}
+                className={({ isActive }) => `slf-icon-btn outlined${isActive ? ' active' : ''}`}
               >
-                <div className="slf-user-avatar">
-                  {currentUser.full_name?.charAt(0).toUpperCase() || 'U'}
-                </div>
-                <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
-                  {currentUser.full_name?.split(' ')[0]}
+                {!avatarError && resolveItemImageUrl(currentUser.avatar_url) ? (
+                  <img
+                    src={resolveItemImageUrl(currentUser.avatar_url)}
+                    alt={currentUser.full_name || 'Profil'}
+                    onError={() => setAvatarError(true)}
+                    style={{
+                      width: 28,
+                      height: 28,
+                      borderRadius: '50%',
+                      objectFit: 'cover',
+                      display: 'block',
+                      border: '1px solid var(--slf-accent-border)',
+                    }}
+                  />
+                ) : (
+                  <div className="slf-user-avatar">
+                    {currentUser.full_name?.charAt(0).toUpperCase() || 'U'}
+                  </div>
+                )}
+                <span className="slf-tooltip slf-tooltip-end" aria-hidden="true">
+                  {profileLabel}
                 </span>
-              </div>
+              </NavLink>
+
               <button
                 type="button"
                 onClick={onLogout}
-                title="Se déconnecter"
-                style={{
-                  border: 'none',
-                  background: '#F1F5F9',
-                  color: '#64748B',
-                  padding: '0.35rem 0.65rem',
-                  borderRadius: '999px',
-                  fontSize: '0.78rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.35rem',
-                  transition: 'background 0.15s ease',
-                }}
+                className="slf-icon-btn outlined danger"
+                aria-label="Se déconnecter"
               >
-                <LogOut size={13} />
-                <span>Sortir</span>
+                <LogOut size={18} />
+                <span className="slf-tooltip slf-tooltip-end" aria-hidden="true">Se déconnecter</span>
               </button>
-            </div>
+            </>
           ) : (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-              <Link
+            <>
+              <NavLink
                 to="/login"
-                style={{
-                  color: '#4F46E5',
-                  fontSize: '0.84rem',
-                  fontWeight: 700,
-                  textDecoration: 'none',
-                  padding: '0.35rem 0.65rem',
-                }}
+                aria-label="Connexion"
+                className={({ isActive }) => `slf-icon-btn outlined${isActive ? ' active' : ''}`}
               >
-                Connexion
-              </Link>
-              <Link
+                <LogIn size={18} />
+                <span className="slf-tooltip slf-tooltip-end" aria-hidden="true">Connexion</span>
+              </NavLink>
+              <NavLink
                 to="/register"
-                style={{
-                  background: '#EEF2FF',
-                  color: '#4F46E5',
-                  fontSize: '0.82rem',
-                  fontWeight: 700,
-                  textDecoration: 'none',
-                  padding: '0.38rem 0.85rem',
-                  borderRadius: '999px',
-                  border: '1px solid #C7D2FE',
-                }}
+                aria-label="Inscription"
+                className={({ isActive }) => `slf-icon-btn active${isActive ? '' : ''}`}
               >
-                Inscription
-              </Link>
-            </div>
+                <UserPlus size={18} />
+                <span className="slf-tooltip slf-tooltip-end" aria-hidden="true">Inscription</span>
+              </NavLink>
+            </>
           )}
         </div>
       </div>
@@ -450,22 +335,22 @@ const App = () => {
     const stored = authService.getStoredUser();
     return stored?.id || 1;
   });
+
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
   const { toasts, addToast, removeToast } = useToasts();
 
+  // Vérifie le token JWT stocké au montage de l'application
   useEffect(() => {
     const token = authService.getStoredToken();
     if (!token) return;
-
-    authService.getMyProfile()
+    authService
+      .getMyProfile()
       .then((user) => {
-        if (user?.id) {
-          authService.saveSession(token, user);
-          setCurrentUser(user);
-          setUserId(user.id);
-        }
+        setCurrentUser(user);
+        setUserId(user.id);
       })
       .catch((err) => {
         if (err.response?.status === 401 || err.response?.status === 404) {
@@ -491,6 +376,14 @@ const App = () => {
     });
   }, [addToast]);
 
+  const handleUserUpdated = useCallback((updatedUser) => {
+    if (!updatedUser) return;
+    setCurrentUser(updatedUser);
+    if (updatedUser.id) {
+      setUserId(updatedUser.id);
+    }
+  }, []);
+
   const handleLogout = useCallback(() => {
     authService.logout();
     setCurrentUser(null);
@@ -504,6 +397,7 @@ const App = () => {
       score: 50,
     });
   }, [addToast]);
+
   const handleNotificationsUpdate = useCallback((data) => {
     setNotifications(data);
     setLoading(false);
@@ -565,30 +459,14 @@ const App = () => {
 
       <main style={{ flex: 1 }}>
         <Routes>
-          <Route
-            path="/"
-            element={<HomeFeedPage />}
-          />
-          <Route
-            path="/login"
-            element={<LoginPage onLoginSuccess={handleLoginSuccess} />}
-          />
-          <Route
-            path="/register"
-            element={<RegisterPage onRegisterSuccess={handleLoginSuccess} />}
-          />
-          <Route
-            path="/items"
-            element={<ItemsPage userId={userId} />}
-          />
-          <Route
-            path="/items/:id"
-            element={<ItemDetailPage userId={userId} />}
-          />
-          <Route
-            path="/create-item"
-            element={<CreateItemPage userId={userId} />}
-          />
+          <Route path="/" element={<HomeFeedPage />} />
+          <Route path="/login" element={<LoginPage onLoginSuccess={handleLoginSuccess} />} />
+          <Route path="/register" element={<RegisterPage onRegisterSuccess={handleLoginSuccess} />} />
+          <Route path="/profile" element={<ProfilePage currentUser={currentUser} onUserUpdated={handleUserUpdated} />} />
+          <Route path="/profile/edit" element={<EditProfilePage currentUser={currentUser} onUserUpdated={handleUserUpdated} />} />
+          <Route path="/items" element={<ItemsPage userId={userId} />} />
+          <Route path="/items/:id" element={<ItemDetailPage userId={userId} />} />
+          <Route path="/create-item" element={<CreateItemPage userId={userId} />} />
           <Route
             path="/notifications"
             element={
@@ -602,26 +480,11 @@ const App = () => {
               />
             }
           />
-          <Route
-            path="/matching"
-            element={<MatchingDashboardPage />}
-          />
-          <Route
-            path="/matches"
-            element={<MatchesPage userId={userId} />}
-          />
-          <Route
-            path="/matches/:id"
-            element={<MatchDetailPage />}
-          />
-          <Route
-            path="/matches/:lostItemId/:foundItemId"
-            element={<MatchDetailPage />}
-          />
-          <Route
-            path="*"
-            element={<HomeFeedPage />}
-          />
+          <Route path="/matching" element={<MatchingDashboardPage />} />
+          <Route path="/matches" element={<MatchesPage userId={userId} />} />
+          <Route path="/matches/:id" element={<MatchDetailPage />} />
+          <Route path="/matches/:lostItemId/:foundItemId" element={<MatchDetailPage />} />
+          <Route path="*" element={<HomeFeedPage />} />
         </Routes>
       </main>
 

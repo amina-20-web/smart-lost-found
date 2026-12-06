@@ -29,6 +29,21 @@ public class MatchFoundEvent implements Serializable {
     @JsonProperty("message")
     private String message;
 
+    @JsonProperty("matchId")
+    private Long matchId;
+
+    @JsonProperty("notificationType")
+    private String notificationType = "MATCHING";
+
+    @JsonProperty("title")
+    private String title = "Nouvelle correspondance trouvée !";
+
+    @JsonProperty("lostItemTitle")
+    private String lostItemTitle;
+
+    @JsonProperty("foundItemTitle")
+    private String foundItemTitle;
+
     public MatchFoundEvent() {
     }
 
@@ -78,6 +93,46 @@ public class MatchFoundEvent implements Serializable {
 
     public void setMessage(String message) {
         this.message = message;
+    }
+
+    public Long getMatchId() {
+        return matchId;
+    }
+
+    public void setMatchId(Long matchId) {
+        this.matchId = matchId;
+    }
+
+    public String getNotificationType() {
+        return notificationType;
+    }
+
+    public void setNotificationType(String notificationType) {
+        this.notificationType = notificationType;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getLostItemTitle() {
+        return lostItemTitle;
+    }
+
+    public void setLostItemTitle(String lostItemTitle) {
+        this.lostItemTitle = lostItemTitle;
+    }
+
+    public String getFoundItemTitle() {
+        return foundItemTitle;
+    }
+
+    public void setFoundItemTitle(String foundItemTitle) {
+        this.foundItemTitle = foundItemTitle;
     }
 
     @Override

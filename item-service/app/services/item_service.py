@@ -7,7 +7,22 @@ from typing import List, Optional
 from sqlalchemy.orm import Session
 
 from app.models.item import Item, ItemType, ItemStatus
+from app.models.user import User
 from app.schemas.item import ItemCreate, ItemUpdate, ItemStatusUpdate
+
+
+def _attach_owner_names(db: Session, items: List[Item]) -> List[Item]:
+    """Enrichit chaque item avec le nom public de son auteur sans exposer d'email/téléphone."""
+    if not items:
+        return items
+    user_ids = {item.user_id for item in items if item.user_id is not None}
+    name_map = {}
+    if user_ids:
+        rows = db.query(User.id, User.full_name).filter(User.id.in_(user_ids)).all()
+        name_map = {uid: full_name for uid, full_name in rows}
+    for item in items:
+        item.owner_name = name_map.get(item.user_id) or f"Utilisateur #{item.user_id}"
+    return items
 
 
 class ItemService:
@@ -26,11 +41,12 @@ class ItemService:
             description=item_in.description,
             date=item_in.date,
             image_url=item_in.image_url,
-            status=ItemStatus.PENDING  # Statut initial par défaut
+            status=ItemStatus.PENDING
         )
         db.add(db_item)
         db.commit()
         db.refresh(db_item)
+        _attach_owner_names(db, [db_item])
         return db_item
 
     @staticmethod
@@ -54,14 +70,18 @@ class ItemService:
         if user_id:
             query = query.filter(Item.user_id == user_id)
 
-        return query.order_by(Item.created_at.desc()).offset(skip).limit(limit).all()
+        items = query.order_by(Item.created_at.desc()).offset(skip).limit(limit).all()
+        return _attach_owner_names(db, items)
 
     @staticmethod
     def get_item_by_id(db: Session, item_id: int) -> Optional[Item]:
         """
         Recherche un objet par son identifiant unique.
         """
-        return db.query(Item).filter(Item.id == item_id).first()
+        item = db.query(Item).filter(Item.id == item_id).first()
+        if item:
+            _attach_owner_names(db, [item])
+        return item
 
     @staticmethod
     def update_item(db: Session, item_id: int, item_in: ItemUpdate) -> Optional[Item]:
@@ -80,6 +100,7 @@ class ItemService:
 
         db.commit()
         db.refresh(db_item)
+        _attach_owner_names(db, [db_item])
         return db_item
 
     @staticmethod
@@ -94,6 +115,7 @@ class ItemService:
         db_item.status = status_in.status
         db.commit()
         db.refresh(db_item)
+        _attach_owner_names(db, [db_item])
         return db_item
 
     @staticmethod

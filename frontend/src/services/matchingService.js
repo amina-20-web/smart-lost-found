@@ -80,6 +80,16 @@ export const getMatchesByItem = async (itemId) => {
 };
 
 /**
+ * Récupère les correspondances actives enrichies (avec les informations de l'objet correspondant)
+ * pour affichage sur la page de détail d'un objet.
+ * @param {number} itemId
+ */
+export const getEnrichedMatchesByItem = async (itemId) => {
+  const { data } = await api.get(`/matches/item/${itemId}/details`);
+  return data;
+};
+
+/**
  * Récupère les statistiques globales de matching.
  */
 export const getMatchingStats = async () => {

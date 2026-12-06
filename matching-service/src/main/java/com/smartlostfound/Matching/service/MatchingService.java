@@ -20,8 +20,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -135,6 +138,11 @@ public class MatchingService {
                             score,
                             messageLost
                     );
+                    eventLost.setMatchId(savedMatch.getId());
+                    eventLost.setNotificationType("MATCHING");
+                    eventLost.setTitle("Nouvelle correspondance trouvée !");
+                    eventLost.setLostItemTitle(lostItem.getTitle());
+                    eventLost.setFoundItemTitle(foundItem.getTitle());
 
                     // Message 2, for the FOUND item owner
                     String messageFound = String.format(Locale.US,
@@ -146,6 +154,11 @@ public class MatchingService {
                             score,
                             messageFound
                     );
+                    eventFound.setMatchId(savedMatch.getId());
+                    eventFound.setNotificationType("MATCHING");
+                    eventFound.setTitle("Nouvelle correspondance trouvée !");
+                    eventFound.setLostItemTitle(lostItem.getTitle());
+                    eventFound.setFoundItemTitle(foundItem.getTitle());
 
                     try {
                         matchFoundPublisher.publishMatchFound(eventLost);
@@ -211,6 +224,49 @@ public class MatchingService {
             }
         }
         return combined;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> getEnrichedMatchesByItemId(Long itemId) {
+        List<Match> matches = getMatchesByItemId(itemId).stream()
+                .filter(m -> m.getStatus() != MatchStatus.REJECTED)
+                .sorted(Comparator.comparing(Match::getScore, Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(Match::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                .toList();
+
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (Match match : matches) {
+            Long counterpartId = itemId.equals(match.getLostItemId())
+                    ? match.getFoundItemId()
+                    : match.getLostItemId();
+            Optional<Item> counterpartOpt = itemRepository.findById(counterpartId);
+            if (counterpartOpt.isEmpty()) {
+                continue;
+            }
+            Map<String, Object> entry = new HashMap<>();
+            entry.put("matchId", match.getId());
+            entry.put("lostItemId", match.getLostItemId());
+            entry.put("foundItemId", match.getFoundItemId());
+            entry.put("score", match.getScore());
+            entry.put("status", match.getStatus());
+            entry.put("createdAt", match.getCreatedAt());
+            entry.put("matchedItem", com.smartlostfound.Matching.dto.ItemDto.fromEntity(counterpartOpt.get()));
+            result.add(entry);
+        }
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isUserInvolvedInMatch(Match match, Long userId) {
+        if (match == null || userId == null) {
+            return false;
+        }
+        Optional<Item> lostOpt = itemRepository.findById(match.getLostItemId());
+        if (lostOpt.isPresent() && userId.equals(lostOpt.get().getUserId())) {
+            return true;
+        }
+        Optional<Item> foundOpt = itemRepository.findById(match.getFoundItemId());
+        return foundOpt.isPresent() && userId.equals(foundOpt.get().getUserId());
     }
 
     @Transactional(readOnly = true)

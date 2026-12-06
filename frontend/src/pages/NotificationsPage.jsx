@@ -1,22 +1,15 @@
 /**
  * NotificationsPage.jsx — Smart Lost & Found
- * Dashboard de notifications haute fidélité (Linear / Raycast / Apple style)
- * - Layout Split 2 colonnes (65% liste cartes de correspondance, 35% panneau d'inspection sticky)
- * - Visualisation Match : [Objet Perdu #X] <--- Jauge SVG animée ---> [Objet Trouvé #Y]
- * - Panneau d'inspection en direct sans modale basique (Tiroir drawer fluide sur mobile)
- * - KPI Cards modernes, Recherche instantanée, Menu de tri, Modale Préférences
- * - Skeleton loaders, Empty states illustrés, Toasts
- * - 100% compatible avec notificationService.js
+ * Dashboard de notifications compatible Light Mode / Dark Mode.
  */
 
-import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useCallback, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Bell, CheckCheck, Trash2, Eye, Check, RefreshCw,
   Search, SlidersHorizontal, Settings, X, AlertTriangle,
-  TrendingUp, Inbox, ArrowRight, Sparkles, Filter,
-  Layers, CheckCircle2, ShieldCheck, Zap, HelpCircle,
-  ExternalLink, ChevronRight, Clock,
+  TrendingUp, Inbox, Sparkles, CheckCircle2, ShieldCheck,
+  ExternalLink, Clock,
 } from 'lucide-react';
 
 import {
@@ -31,41 +24,45 @@ import {
 const getScoreDetails = (score) => {
   if (score == null) {
     return {
-      color: '#6366F1',
-      bgLight: '#EEF2FF',
-      borderLight: '#C7D2FE',
+      color: 'var(--slf-accent)',
+      stroke: '#6366F1',
+      bgLight: 'var(--slf-accent-bg)',
+      borderLight: 'var(--slf-accent-border)',
       tier: 'Détection standard',
       confidenceText: 'Correspondance en cours d’évaluation',
     };
   }
   if (score >= 90) {
     return {
-      color: '#059669',
-      bgLight: '#ECFDF5',
-      borderLight: '#A7F3D0',
+      color: 'var(--slf-found-text)',
+      stroke: '#10B981',
+      bgLight: 'var(--slf-found-bg)',
+      borderLight: 'var(--slf-found-border)',
       tier: 'Confiance Élevée',
       confidenceText: 'Forte certitude de correspondance sémantique',
     };
   }
   if (score >= 75) {
     return {
-      color: '#D97706',
-      bgLight: '#FFFBEB',
-      borderLight: '#FDE68A',
+      color: 'var(--slf-warn-text)',
+      stroke: '#F59E0B',
+      bgLight: 'var(--slf-warn-bg)',
+      borderLight: 'var(--slf-warn-border)',
       tier: 'Confiance Moyenne',
       confidenceText: 'Bonne similarité des attributs',
     };
   }
   return {
-    color: '#2563EB',
-    bgLight: '#EFF6FF',
-    borderLight: '#BFDBFE',
+    color: 'var(--slf-info-text)',
+    stroke: '#3B82F6',
+    bgLight: 'var(--slf-info-bg)',
+    borderLight: 'var(--slf-info-border)',
     tier: 'Correspondance Partielle',
     confidenceText: 'Certains attributs concordent',
   };
 };
 
-// ── Composant Jauge Circulaire SVG (Taille variable) ──
+// ── Composant Jauge Circulaire SVG ──
 const CircularGauge = ({ score, size = 44, strokeWidth = 4, showLabel = true }) => {
   const meta = getScoreDetails(score);
   const val = score != null ? Math.min(100, Math.max(0, score)) : 0;
@@ -79,13 +76,13 @@ const CircularGauge = ({ score, size = 44, strokeWidth = 4, showLabel = true }) 
         <circle
           cx={size / 2} cy={size / 2} r={radius}
           fill="none"
-          stroke="#E2E8F0"
+          stroke="var(--slf-ring-track)"
           strokeWidth={strokeWidth}
         />
         <circle
           cx={size / 2} cy={size / 2} r={radius}
           fill="none"
-          stroke={meta.color}
+          stroke={meta.stroke}
           strokeWidth={strokeWidth}
           strokeDasharray={circumference}
           strokeDashoffset={strokeDashoffset}
@@ -105,7 +102,7 @@ const CircularGauge = ({ score, size = 44, strokeWidth = 4, showLabel = true }) 
             {score != null ? `${score.toFixed(size >= 70 ? 1 : 0)}` : '—'}
           </span>
           {size >= 70 && (
-            <span style={{ fontSize: '0.62rem', fontWeight: 700, color: '#94A3B8', marginTop: 2 }}>%</span>
+            <span style={{ fontSize: '0.62rem', fontWeight: 700, color: 'var(--slf-text-muted)', marginTop: 2 }}>%</span>
           )}
         </div>
       )}
@@ -113,9 +110,8 @@ const CircularGauge = ({ score, size = 44, strokeWidth = 4, showLabel = true }) 
   );
 };
 
-// ── Styles CSS injectés ──
+// ── Styles CSS thématisés ──
 const PAGE_CSS = `
-  /* ── Grille 2 colonnes Dashboard ── */
   .slf-split-layout {
     display: grid;
     grid-template-columns: 1fr 380px;
@@ -131,51 +127,47 @@ const PAGE_CSS = `
     }
   }
 
-  /* ── KPI Card ── */
   .slf-kpi-modern {
-    background: rgba(255, 255, 255, 0.9);
+    background: var(--slf-surface-glass);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(226, 232, 240, 0.85);
+    border: 1px solid var(--slf-border);
     border-radius: 16px;
     padding: 1.1rem 1.35rem;
     display: flex; align-items: center; gap: 1rem;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 6px 16px -4px rgba(0, 0, 0, 0.04);
+    box-shadow: var(--slf-shadow-sm);
     flex: 1; min-width: 160px;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
   .slf-kpi-modern:hover {
     transform: translateY(-2px);
-    box-shadow: 0 10px 24px -4px rgba(15, 23, 42, 0.08);
+    box-shadow: var(--slf-shadow-md);
   }
 
-  /* ── Carte de Correspondance (Match Card) ── */
   .slf-match-card {
     position: relative;
-    background: rgba(255, 255, 255, 0.92);
+    background: var(--slf-surface-glass);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(226, 232, 240, 0.85);
+    border: 1px solid var(--slf-border);
     border-radius: 16px;
     padding: 1.15rem 1.35rem 1.15rem 1.5rem;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+    box-shadow: var(--slf-shadow-sm);
     cursor: pointer;
     overflow: hidden;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
   .slf-match-card:hover {
-    background: #FFFFFF;
-    border-color: #CBD5E1;
-    box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.09);
+    background: var(--slf-surface);
+    border-color: var(--slf-border-strong);
+    box-shadow: var(--slf-shadow-md);
     transform: translateY(-1px);
   }
   .slf-match-card.selected {
-    background: #FFFFFF;
+    background: var(--slf-surface);
     border-color: #6366F1;
-    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2), 0 12px 28px -6px rgba(99, 102, 241, 0.14);
+    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.24), var(--slf-shadow-md);
   }
   .slf-match-card.unread {
-    background: #F9FAFF;
+    background: var(--slf-card-unread-bg);
   }
   .slf-match-card-lateral {
     position: absolute;
@@ -187,11 +179,10 @@ const PAGE_CSS = `
     width: 7px;
   }
 
-  /* ── Raccordement visuel entre objets ── */
   .slf-match-bridge {
     display: flex; align-items: center; gap: 0.6rem;
-    background: #F8FAFC;
-    border: 1px solid #E2E8F0;
+    background: var(--slf-surface-muted);
+    border: 1px solid var(--slf-border);
     border-radius: 12px;
     padding: 0.45rem 0.75rem;
     margin: 0.75rem 0;
@@ -204,61 +195,58 @@ const PAGE_CSS = `
     letter-spacing: -0.01em;
   }
   .slf-item-tag.lost {
-    background: #EFF6FF; color: #1D4ED8; border: 1px solid #DBEAFE;
+    background: var(--slf-info-bg); color: var(--slf-info-text); border: 1px solid var(--slf-info-border);
   }
   .slf-item-tag.found {
-    background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0;
+    background: var(--slf-found-bg); color: var(--slf-found-text); border: 1px solid var(--slf-found-border);
   }
   .slf-bridge-connector {
     flex: 1; height: 1px;
-    background: repeating-linear-gradient(90deg, #CBD5E1, #CBD5E1 4px, transparent 4px, transparent 8px);
+    background: repeating-linear-gradient(90deg, var(--slf-border-strong), var(--slf-border-strong) 4px, transparent 4px, transparent 8px);
   }
 
-  /* ── Panneau d'inspection sticky ── */
   .slf-inspection-panel {
-    background: rgba(255, 255, 255, 0.95);
+    background: var(--slf-surface-glass);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(226, 232, 240, 0.9);
+    border: 1px solid var(--slf-border);
     border-radius: 20px;
     padding: 1.5rem;
-    box-shadow: 0 16px 36px -8px rgba(15, 23, 42, 0.08);
+    box-shadow: var(--slf-shadow-md);
     position: sticky;
     top: calc(3.5rem + 1.5rem);
   }
 
-  /* ── Drawer Mobile ── */
   .slf-drawer-overlay {
     position: fixed; inset: 0;
-    background: rgba(15, 23, 42, 0.4);
+    background: var(--slf-overlay);
     backdrop-filter: blur(4px);
     z-index: 1100;
     display: flex; justify-content: flex-end;
   }
   .slf-drawer-content {
     width: 420px; max-width: 90vw;
-    background: #FFFFFF;
+    background: var(--slf-surface);
+    color: var(--slf-text);
     height: 100%;
     padding: 1.75rem;
     overflow-y: auto;
-    box-shadow: -10px 0 30px rgba(0, 0, 0, 0.15);
+    box-shadow: -10px 0 30px rgba(0, 0, 0, 0.25);
     animation: drawer-in 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  /* ── Boutons d'action ── */
   .slf-action-btn {
-    border: 1px solid #E2E8F0;
-    background: #FFFFFF;
+    border: 1px solid var(--slf-border);
+    background: var(--slf-surface);
     border-radius: 8px;
     padding: 0.38rem 0.65rem;
     font-size: 0.78rem; font-weight: 700;
     cursor: pointer;
     display: inline-flex; align-items: center; gap: 0.35rem;
-    color: #475569;
-    transition: all 0.15s ease;
+    color: var(--slf-text-body);
   }
   .slf-action-btn:hover {
-    background: #F8FAFC; border-color: #CBD5E1; color: #0F172A;
+    background: var(--slf-surface-subtle); border-color: var(--slf-border-strong); color: var(--slf-text);
   }
   .slf-action-btn.primary {
     background: linear-gradient(135deg, #4F46E5 0%, #6366F1 100%);
@@ -268,55 +256,54 @@ const PAGE_CSS = `
   .slf-action-btn.primary:hover {
     box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
     transform: translateY(-1px);
+    color: #FFFFFF;
   }
   .slf-action-btn.success:hover {
-    background: #ECFDF5; border-color: #A7F3D0; color: #059669;
+    background: var(--slf-found-bg); border-color: var(--slf-found-border); color: var(--slf-found-text);
   }
   .slf-action-btn.danger:hover {
-    background: #FEF2F2; border-color: #FECACA; color: #DC2626;
+    background: var(--slf-danger-bg); border-color: var(--slf-danger-border); color: var(--slf-danger-text);
   }
   .slf-action-btn:disabled {
     opacity: 0.55; cursor: not-allowed; transform: none !important;
   }
 
-  /* ── Skeleton ── */
   .slf-skeleton-card {
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
+    background: var(--slf-surface);
+    border: 1px solid var(--slf-border);
     border-radius: 16px;
     padding: 1.25rem;
     margin-bottom: 0.9rem;
   }
   .slf-sk-line {
     height: 14px;
-    background: linear-gradient(90deg, #F1F5F9 25%, #E2E8F0 50%, #F1F5F9 75%);
+    background: linear-gradient(90deg, var(--slf-skeleton-a) 25%, var(--slf-skeleton-b) 50%, var(--slf-skeleton-a) 75%);
     background-size: 600px 100%;
     animation: shimmer 1.6s infinite;
     border-radius: 6px;
   }
 
-  /* ── Modale Préférences Glassmorphism ── */
   .slf-modal-overlay {
     position: fixed; inset: 0;
-    background: rgba(15, 23, 42, 0.4);
+    background: var(--slf-overlay);
     backdrop-filter: blur(6px);
     z-index: 1200;
     display: flex; align-items: center; justify-content: center;
     padding: 1rem;
   }
   .slf-modal-box {
-    background: #FFFFFF;
+    background: var(--slf-surface);
+    border: 1px solid var(--slf-border);
     border-radius: 20px;
     width: 100%; max-width: 440px;
-    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
+    box-shadow: var(--slf-shadow-lg);
     overflow: hidden;
     animation: popover-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
   .slf-toggle-switch {
     width: 44px; height: 24px;
-    background: #CBD5E1; border: none; border-radius: 999px;
+    background: var(--slf-border-strong); border: none; border-radius: 999px;
     position: relative; cursor: pointer;
-    transition: background 0.2s ease;
   }
   .slf-toggle-switch.active { background: #4F46E5; }
   .slf-toggle-switch::after {
@@ -334,7 +321,6 @@ if (typeof document !== 'undefined' && !document.getElementById('slf-page-styles
   document.head.appendChild(styleEl);
 }
 
-// ── Gestion du stockage LocalStorage pour les préférences ──
 const PREFS_KEY = 'smart_lost_found_prefs';
 const loadPreferences = () => {
   try {
@@ -344,13 +330,12 @@ const loadPreferences = () => {
   }
 };
 
-// ── Composant d'état vide ──
 const EmptyNotificationState = ({ activeFilter, hasSearchOrFilter, onResetFilters }) => {
   return (
     <div
       style={{
-        background: 'rgba(255, 255, 255, 0.7)',
-        border: '1px dashed #CBD5E1',
+        background: 'var(--slf-surface-glass)',
+        border: '1px dashed var(--slf-border-strong)',
         borderRadius: 20,
         padding: '3.5rem 1.5rem',
         textAlign: 'center',
@@ -359,14 +344,14 @@ const EmptyNotificationState = ({ activeFilter, hasSearchOrFilter, onResetFilter
       <div
         style={{
           width: 58, height: 58, borderRadius: 16,
-          background: '#F1F5F9', color: '#94A3B8',
+          background: 'var(--slf-surface-subtle)', color: 'var(--slf-text-muted)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           margin: '0 auto 1.25rem',
         }}
       >
         {hasSearchOrFilter ? <Search size={26} /> : <Inbox size={26} />}
       </div>
-      <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0F172A', marginBottom: '0.4rem' }}>
+      <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--slf-text)', marginBottom: '0.4rem' }}>
         {hasSearchOrFilter
           ? 'Aucun résultat correspondant'
           : activeFilter === 'unread'
@@ -375,7 +360,7 @@ const EmptyNotificationState = ({ activeFilter, hasSearchOrFilter, onResetFilter
           ? 'Aucune notification archivée'
           : 'Aucune notification reçue'}
       </h3>
-      <p style={{ fontSize: '0.84rem', color: '#64748B', maxWidth: 360, margin: '0 auto 1.25rem', lineHeight: 1.5 }}>
+      <p style={{ fontSize: '0.84rem', color: 'var(--slf-text-muted)', maxWidth: 360, margin: '0 auto 1.25rem', lineHeight: 1.5 }}>
         {hasSearchOrFilter
           ? 'Essayez de modifier votre recherche ou d’ajuster le seuil de score minimal.'
           : activeFilter === 'unread'
@@ -397,9 +382,6 @@ const EmptyNotificationState = ({ activeFilter, hasSearchOrFilter, onResetFilter
   );
 };
 
-// ═════════════════════════════════════════════════════════════════
-//  COMPOSANT PRINCIPAL
-// ═════════════════════════════════════════════════════════════════
 const NotificationsPage = ({
   notifications: sharedNotifications,
   setNotifications: sharedSetNotifications,
@@ -408,9 +390,6 @@ const NotificationsPage = ({
   onRefresh,
   userId = 1,
 }) => {
-  const navigate = useNavigate();
-
-  // État local de secours
   const [localNotifications, setLocalNotifications] = useState([]);
   const [localLoading, setLocalLoading] = useState(true);
   const [localError, setLocalError] = useState(null);
@@ -420,16 +399,14 @@ const NotificationsPage = ({
   const loading = sharedLoading !== undefined ? sharedLoading : localLoading;
   const error = sharedError !== undefined ? sharedError : localError;
 
-  // États UI
-  const [activeFilter, setActiveFilter] = useState('all'); // 'all' | 'unread' | 'read'
+  const [activeFilter, setActiveFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortOrder, setSortOrder] = useState('recent'); // 'recent' | 'score'
+  const [sortOrder, setSortOrder] = useState('recent');
   const [selectedNotificationId, setSelectedNotificationId] = useState(null);
   const [showPreferencesModal, setShowPreferencesModal] = useState(false);
   const [actionLoading, setActionLoading] = useState({});
   const [globalLoading, setGlobalLoading] = useState(false);
 
-  // Préférences utilisateur
   const [prefs, setPrefs] = useState(() => ({
     toastsEnabled: true,
     minMatchScore: 0,
@@ -446,7 +423,6 @@ const NotificationsPage = ({
     }
   };
 
-  // Polling autonome si non alimenté par App.jsx
   const handleUpdate = useCallback((data) => {
     setLocalNotifications(data);
     setLocalLoading(false);
@@ -466,7 +442,6 @@ const NotificationsPage = ({
     handleError
   );
 
-  // KPIs
   const totalCount = notifications.length;
   const unreadCount = notifications.filter((n) => !n.read).length;
   const readCount = totalCount - unreadCount;
@@ -478,15 +453,12 @@ const NotificationsPage = ({
     : null;
   const highConfidenceCount = validScores.filter((s) => s >= 80).length;
 
-  // Filtrage et Tri
   const filteredNotifications = useMemo(() => {
     let list = notifications;
 
-    // Filtre statut
     if (activeFilter === 'unread') list = list.filter((n) => !n.read);
     if (activeFilter === 'read')   list = list.filter((n) => n.read);
 
-    // Filtre score minimal
     if (prefs.minMatchScore > 0) {
       list = list.filter((n) => {
         const s = n.score ?? n.matchScore;
@@ -494,7 +466,6 @@ const NotificationsPage = ({
       });
     }
 
-    // Filtre recherche
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       list = list.filter((n) => {
@@ -505,7 +476,6 @@ const NotificationsPage = ({
       });
     }
 
-    // Tri
     if (sortOrder === 'score') {
       list = [...list].sort((a, b) => {
         const sa = a.score ?? a.matchScore ?? -1;
@@ -513,7 +483,6 @@ const NotificationsPage = ({
         return sb - sa;
       });
     } else {
-      // 'recent' : date la plus récente en premier
       list = [...list].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
     }
 
@@ -522,13 +491,11 @@ const NotificationsPage = ({
 
   const hasActiveFilters = searchQuery.trim() !== '' || prefs.minMatchScore > 0;
 
-  // Détermination de la notification sélectionnée
   const activeSelected = useMemo(() => {
     if (!selectedNotificationId) return null;
     return notifications.find((n) => n.id === selectedNotificationId) || null;
   }, [notifications, selectedNotificationId]);
 
-  // Actions API
   const handleMarkRead = async (id, e) => {
     if (e) e.stopPropagation();
     setActionLoading((prev) => ({ ...prev, [id]: true }));
@@ -574,30 +541,28 @@ const NotificationsPage = ({
 
   return (
     <div style={{ maxWidth: 1180, margin: '0 auto', padding: '2rem 1.5rem 4rem' }}>
-      {/* ── En-tête Titre & Actions Générales ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <h1 style={{ fontSize: '1.65rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.03em', margin: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <h1 style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--slf-text)', letterSpacing: '-0.03em', margin: 0 }}>
               Centre de Notifications
             </h1>
             <span
               style={{
                 fontSize: '0.72rem', fontWeight: 700,
-                background: '#EEF2FF', color: '#4F46E5',
-                border: '1px solid #C7D2FE', borderRadius: 999,
+                background: 'var(--slf-accent-bg)', color: 'var(--slf-accent)',
+                border: '1px solid var(--slf-accent-border)', borderRadius: 999,
                 padding: '0.15rem 0.6rem',
               }}
             >
               Utilisateur #{userId}
             </span>
           </div>
-          <p style={{ fontSize: '0.88rem', color: '#64748B', margin: '0.3rem 0 0' }}>
-            Correspondances d'objets détectées par le moteur d'intelligence artificielle.
+          <p style={{ fontSize: '0.88rem', color: 'var(--slf-text-muted)', margin: '0.3rem 0 0' }}>
+            Correspondances d&apos;objets détectées par le moteur d&apos;intelligence artificielle.
           </p>
         </div>
 
-        {/* Boutons d'actions globales */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
           <button
             type="button"
@@ -630,6 +595,7 @@ const NotificationsPage = ({
               className="slf-action-btn"
               onClick={onRefresh}
               title="Rafraîchir les données"
+              aria-label="Rafraîchir les données"
             >
               <RefreshCw size={14} />
             </button>
@@ -637,20 +603,19 @@ const NotificationsPage = ({
         </div>
       </div>
 
-      {/* ── Bandeau d'Erreur Réseau éventuelle ── */}
       {error && (
         <div
           style={{
-            background: '#FFFBEB', border: '1px solid #FDE68A',
+            background: 'var(--slf-warn-bg)', border: '1px solid var(--slf-warn-border)',
             borderRadius: 14, padding: '1rem 1.25rem',
             display: 'flex', alignItems: 'flex-start', gap: '0.75rem',
-            marginBottom: '1.5rem', color: '#92400E',
+            marginBottom: '1.5rem', color: 'var(--slf-warn-text)',
           }}
         >
-          <AlertTriangle size={18} color="#D97706" style={{ flexShrink: 0, marginTop: 2 }} />
+          <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
           <div style={{ flex: 1, fontSize: '0.85rem' }}>
             <strong>Erreur de communication :</strong> {error}
-            <div style={{ fontSize: '0.78rem', color: '#B45309', marginTop: '0.2rem' }}>
+            <div style={{ fontSize: '0.78rem', marginTop: '0.2rem', opacity: 0.9 }}>
               Impossible de joindre le service de notifications pour le moment. Réessayez dans quelques instants.
             </div>
           </div>
@@ -659,7 +624,6 @@ const NotificationsPage = ({
               type="button"
               onClick={onRefresh}
               className="slf-action-btn"
-              style={{ background: '#FFFFFF', borderColor: '#FDE68A', color: '#92400E' }}
             >
               <RefreshCw size={12} />
               <span>Réessayer</span>
@@ -668,35 +632,32 @@ const NotificationsPage = ({
         </div>
       )}
 
-      {/* ── KPI Cards (3 Colonnes) ── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1.75rem' }}>
-        {/* Total reçues */}
         <div className="slf-kpi-modern">
           <div
             style={{
               width: 44, height: 44, borderRadius: 12,
-              background: '#EFF6FF', color: '#2563EB',
+              background: 'var(--slf-info-bg)', color: 'var(--slf-info-text)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}
           >
             <Bell size={20} />
           </div>
           <div>
-            <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#0F172A', lineHeight: 1 }}>
+            <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--slf-text)', lineHeight: 1 }}>
               {totalCount}
             </div>
-            <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#64748B', marginTop: '0.25rem' }}>
+            <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--slf-text-muted)', marginTop: '0.25rem' }}>
               Total des alertes
             </div>
           </div>
         </div>
 
-        {/* Non lues */}
         <div className="slf-kpi-modern">
           <div
             style={{
               width: 44, height: 44, borderRadius: 12,
-              background: '#FEF2F2', color: '#EF4444',
+              background: 'var(--slf-danger-bg)', color: 'var(--slf-danger-text)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               position: 'relative',
             }}
@@ -711,49 +672,46 @@ const NotificationsPage = ({
             />
           </div>
           <div>
-            <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#DC2626', lineHeight: 1 }}>
+            <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--slf-danger-text)', lineHeight: 1 }}>
               {unreadCount}
             </div>
-            <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#64748B', marginTop: '0.25rem' }}>
+            <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--slf-text-muted)', marginTop: '0.25rem' }}>
               Non lues
             </div>
           </div>
         </div>
 
-        {/* Score moyen */}
         <div className="slf-kpi-modern">
           <div
             style={{
               width: 44, height: 44, borderRadius: 12,
-              background: '#ECFDF5', color: '#059669',
+              background: 'var(--slf-found-bg)', color: 'var(--slf-found-text)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}
           >
             <TrendingUp size={20} />
           </div>
           <div>
-            <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#059669', lineHeight: 1 }}>
+            <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--slf-found-text)', lineHeight: 1 }}>
               {averageScore != null ? `${averageScore.toFixed(1)}%` : '—'}
             </div>
-            <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#64748B', marginTop: '0.25rem' }}>
+            <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--slf-text-muted)', marginTop: '0.25rem' }}>
               Score moyen IA
             </div>
           </div>
         </div>
       </div>
 
-      {/* ── Barre de Contrôle : Filtres par Onglet + Recherche + Tri ── */}
       <div
         style={{
-          background: 'rgba(255, 255, 255, 0.85)',
+          background: 'var(--slf-surface-glass)',
           backdropFilter: 'blur(10px)',
-          border: '1px solid rgba(226, 232, 240, 0.8)',
+          border: '1px solid var(--slf-border)',
           borderRadius: 16, padding: '0.65rem 1rem',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.5rem',
         }}
       >
-        {/* Onglets statut */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
           {[
             { key: 'all',    label: 'Toutes',   count: totalCount },
@@ -768,11 +726,11 @@ const NotificationsPage = ({
                 onClick={() => setActiveFilter(key)}
                 style={{
                   background: isActive ? '#4F46E5' : 'transparent',
-                  color: isActive ? '#FFFFFF' : '#64748B',
+                  color: isActive ? '#FFFFFF' : 'var(--slf-text-muted)',
                   border: 'none', borderRadius: 999,
                   padding: '0.35rem 0.85rem',
                   fontSize: '0.82rem', fontWeight: 700,
-                  cursor: 'pointer', transition: 'all 0.15s ease',
+                  cursor: 'pointer',
                   display: 'flex', alignItems: 'center', gap: '0.4rem',
                 }}
               >
@@ -780,8 +738,8 @@ const NotificationsPage = ({
                 <span
                   style={{
                     fontSize: '0.68rem', fontWeight: 800,
-                    background: isActive ? 'rgba(255, 255, 255, 0.25)' : '#F1F5F9',
-                    color: isActive ? '#FFFFFF' : '#475569',
+                    background: isActive ? 'rgba(255, 255, 255, 0.25)' : 'var(--slf-surface-subtle)',
+                    color: isActive ? '#FFFFFF' : 'var(--slf-text-body)',
                     padding: '0.05rem 0.45rem', borderRadius: 999,
                   }}
                 >
@@ -792,12 +750,10 @@ const NotificationsPage = ({
           })}
         </div>
 
-        {/* Recherche instantanée & Tri */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-          {/* Champ recherche */}
           <div style={{ position: 'relative' }}>
             <Search
-              size={14} color="#94A3B8"
+              size={14} color="var(--slf-text-muted)"
               style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)' }}
             />
             <input
@@ -806,21 +762,12 @@ const NotificationsPage = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{
-                background: '#FFFFFF',
-                border: '1px solid #E2E8F0',
+                background: 'var(--slf-input-bg)',
+                border: '1px solid var(--slf-border)',
                 borderRadius: 10, padding: '0.42rem 0.85rem 0.42rem 2.1rem',
                 fontSize: '0.82rem', outline: 'none', width: 220,
-                color: '#0F172A',
+                color: 'var(--slf-text)',
                 fontFamily: 'inherit',
-                transition: 'border-color 0.15s, box-shadow 0.15s',
-              }}
-              onFocus={(e) => {
-                e.target.style.borderColor = '#6366F1';
-                e.target.style.boxShadow = '0 0 0 3px rgba(99, 102, 241, 0.12)';
-              }}
-              onBlur={(e) => {
-                e.target.style.borderColor = '#E2E8F0';
-                e.target.style.boxShadow = 'none';
               }}
             />
             {searchQuery && (
@@ -829,22 +776,22 @@ const NotificationsPage = ({
                 onClick={() => setSearchQuery('')}
                 style={{
                   position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)',
-                  background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', padding: 2,
+                  background: 'none', border: 'none', color: 'var(--slf-text-muted)', cursor: 'pointer', padding: 2,
                 }}
+                aria-label="Effacer la recherche"
               >
                 <X size={13} />
               </button>
             )}
           </div>
 
-          {/* Sélecteur de Tri */}
           <select
             value={sortOrder}
             onChange={(e) => setSortOrder(e.target.value)}
             style={{
-              background: '#FFFFFF', border: '1px solid #E2E8F0',
+              background: 'var(--slf-input-bg)', border: '1px solid var(--slf-border)',
               borderRadius: 10, padding: '0.42rem 0.75rem',
-              fontSize: '0.82rem', fontWeight: 600, color: '#334155',
+              fontSize: '0.82rem', fontWeight: 600, color: 'var(--slf-text-secondary)',
               outline: 'none', cursor: 'pointer', fontFamily: 'inherit',
             }}
           >
@@ -854,18 +801,17 @@ const NotificationsPage = ({
         </div>
       </div>
 
-      {/* Badge indicateur de filtre de score actif */}
       {prefs.minMatchScore > 0 && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem', fontSize: '0.8rem', color: '#64748B' }}>
-          <SlidersHorizontal size={13} color="#4F46E5" />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem', fontSize: '0.8rem', color: 'var(--slf-text-muted)' }}>
+          <SlidersHorizontal size={13} color="var(--slf-accent)" />
           <span>Filtre score appliqué : <strong>≥ {prefs.minMatchScore}%</strong></span>
           <button
             type="button"
             onClick={() => updatePreferences({ minMatchScore: 0 })}
             style={{
-              background: '#F1F5F9', border: 'none', borderRadius: 999,
+              background: 'var(--slf-surface-subtle)', border: '1px solid var(--slf-border)', borderRadius: 999,
               padding: '0.1rem 0.5rem', fontSize: '0.72rem', fontWeight: 700,
-              color: '#475569', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3,
+              color: 'var(--slf-text-body)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3,
             }}
           >
             <X size={11} />
@@ -874,11 +820,8 @@ const NotificationsPage = ({
         </div>
       )}
 
-      {/* ── Disposition Split 2 Colonnes ── */}
       <div className="slf-split-layout">
-        {/* ── Colonne Gauche (65%) : Liste des Match Cards ── */}
         <div>
-          {/* Skeleton de chargement */}
           {loading && !error && (
             <div>
               {[1, 2, 3].map((idx) => (
@@ -897,7 +840,6 @@ const NotificationsPage = ({
             </div>
           )}
 
-          {/* État vide */}
           {!loading && filteredNotifications.length === 0 && (
             <EmptyNotificationState
               activeFilter={activeFilter}
@@ -909,7 +851,6 @@ const NotificationsPage = ({
             />
           )}
 
-          {/* Liste des Cartes de Correspondance */}
           {!loading && filteredNotifications.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               {filteredNotifications.map((notif) => {
@@ -924,20 +865,18 @@ const NotificationsPage = ({
                     className={`slf-match-card${!notif.read ? ' unread' : ''}${isSelected ? ' selected' : ''}`}
                     onClick={() => setSelectedNotificationId(notif.id)}
                   >
-                    {/* Barre latérale colorée selon score */}
                     <div
                       className="slf-match-card-lateral"
-                      style={{ background: scoreMeta.color }}
+                      style={{ background: scoreMeta.stroke }}
                     />
 
-                    {/* Ligne haute : Statut + Date + Badges */}
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.4rem' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                         {!notif.read ? (
                           <span
                             style={{
                               display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
-                              background: '#EFF6FF', color: '#1D4ED8',
+                              background: 'var(--slf-info-bg)', color: 'var(--slf-info-text)',
                               fontSize: '0.68rem', fontWeight: 800,
                               borderRadius: 999, padding: '0.12rem 0.55rem',
                             }}
@@ -946,7 +885,7 @@ const NotificationsPage = ({
                             Nouveau
                           </span>
                         ) : (
-                          <span style={{ fontSize: '0.72rem', color: '#94A3B8', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                          <span style={{ fontSize: '0.72rem', color: 'var(--slf-text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                             <CheckCircle2 size={13} color="#10B981" />
                             Vu
                           </span>
@@ -964,18 +903,16 @@ const NotificationsPage = ({
                         </span>
                       </div>
 
-                      <div style={{ fontSize: '0.72rem', color: '#94A3B8', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--slf-text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                         <Clock size={12} />
                         <span>{formatRelativeTime(notif.createdAt)}</span>
                       </div>
                     </div>
 
-                    {/* Message principal */}
-                    <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#0F172A', lineHeight: 1.4, marginBottom: '0.5rem' }}>
+                    <div style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--slf-text)', lineHeight: 1.4, marginBottom: '0.5rem' }}>
                       {notif.message}
                     </div>
 
-                    {/* Mini-visualisation Match : [Objet Perdu #12] <--- Jauge SVG ---> [Objet Trouvé #34] */}
                     <div className="slf-match-bridge">
                       <div className="slf-item-tag lost">
                         <span>Perdu</span>
@@ -984,7 +921,6 @@ const NotificationsPage = ({
 
                       <div className="slf-bridge-connector" />
 
-                      {/* Jauge circulaire SVG centrale */}
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                         <CircularGauge score={score} size={38} strokeWidth={3.5} />
                       </div>
@@ -997,14 +933,12 @@ const NotificationsPage = ({
                       </div>
                     </div>
 
-                    {/* Barre d'actions au survol / en pied de carte */}
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.6rem', paddingTop: '0.4rem', borderTop: '1px solid #F1F5F9' }}>
-                      <span style={{ fontSize: '0.74rem', color: '#64748B' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.6rem', paddingTop: '0.4rem', borderTop: '1px solid var(--slf-border-subtle)' }}>
+                      <span style={{ fontSize: '0.74rem', color: 'var(--slf-text-muted)' }}>
                         Cliquez pour inspecter la correspondance
                       </span>
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                        {/* Bouton Voir le match / Inspecter */}
                         <button
                           type="button"
                           className="slf-action-btn primary"
@@ -1017,7 +951,6 @@ const NotificationsPage = ({
                           <span>Inspecter</span>
                         </button>
 
-                        {/* Bouton Marquer lu */}
                         {!notif.read && (
                           <button
                             type="button"
@@ -1025,18 +958,19 @@ const NotificationsPage = ({
                             onClick={(e) => handleMarkRead(notif.id, e)}
                             disabled={isLoading}
                             title="Marquer comme lu"
+                            aria-label="Marquer comme lu"
                           >
                             <Check size={13} />
                           </button>
                         )}
 
-                        {/* Bouton Supprimer */}
                         <button
                           type="button"
                           className="slf-action-btn danger"
                           onClick={(e) => handleDelete(notif.id, e)}
                           disabled={isLoading}
                           title="Supprimer cette alerte"
+                          aria-label="Supprimer cette alerte"
                         >
                           <Trash2 size={13} />
                         </button>
@@ -1049,15 +983,13 @@ const NotificationsPage = ({
           )}
         </div>
 
-        {/* ── Colonne Droite (35%, Sticky Desktop) : Panneau d'Inspection / Statistiques ── */}
         <div className="slf-inspection-panel desktop-only">
           {activeSelected ? (
-            /* Mode Inspection d'une notification sélectionnée */
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <Sparkles size={16} color="#4F46E5" />
-                  <span style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0F172A' }}>
+                  <Sparkles size={16} color="var(--slf-accent)" />
+                  <span style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--slf-text)' }}>
                     Inspection du Match
                   </span>
                 </div>
@@ -1065,22 +997,22 @@ const NotificationsPage = ({
                   type="button"
                   onClick={() => setSelectedNotificationId(null)}
                   style={{
-                    background: 'none', border: 'none', color: '#94A3B8',
+                    background: 'none', border: 'none', color: 'var(--slf-text-muted)',
                     cursor: 'pointer', padding: 4, borderRadius: 6,
                   }}
                   title="Fermer l'inspection"
+                  aria-label="Fermer l'inspection"
                 >
                   <X size={16} />
                 </button>
               </div>
 
-              {/* Jauge Grand Format */}
               <div
                 style={{
-                  background: 'linear-gradient(135deg, #F8FAFC 0%, #EEF2FF 100%)',
+                  background: 'var(--slf-accent-panel-gradient)',
                   borderRadius: 16, padding: '1.25rem',
                   textAlign: 'center', marginBottom: '1.25rem',
-                  border: '1px solid #E2E8F0',
+                  border: '1px solid var(--slf-border)',
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.75rem' }}>
@@ -1090,60 +1022,56 @@ const NotificationsPage = ({
                     strokeWidth={6}
                   />
                 </div>
-                <div style={{ fontSize: '1rem', fontWeight: 800, color: '#0F172A' }}>
+                <div style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--slf-text)' }}>
                   {getScoreDetails(activeSelected.score ?? activeSelected.matchScore).tier}
                 </div>
-                <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: '0.2rem' }}>
+                <div style={{ fontSize: '0.78rem', color: 'var(--slf-text-muted)', marginTop: '0.2rem' }}>
                   {getScoreDetails(activeSelected.score ?? activeSelected.matchScore).confidenceText}
                 </div>
               </div>
 
-              {/* Détails des Objets Perdu ↔ Trouvé */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem', marginBottom: '1.25rem' }}>
-                <div style={{ background: '#EFF6FF', borderRadius: 12, padding: '0.75rem', border: '1px solid #DBEAFE' }}>
-                  <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#2563EB', textTransform: 'uppercase' }}>
+                <div style={{ background: 'var(--slf-info-bg)', borderRadius: 12, padding: '0.75rem', border: '1px solid var(--slf-info-border)' }}>
+                  <div style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--slf-info-text)', textTransform: 'uppercase' }}>
                     Objet Perdu
                   </div>
-                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#1E40AF', marginTop: 2 }}>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--slf-text)', marginTop: 2 }}>
                     #{activeSelected.lostItemId || '—'}
                   </div>
-                  <div style={{ fontSize: '0.7rem', color: '#64748B', marginTop: 2 }}>Déclaré perdu</div>
+                  <div style={{ fontSize: '0.7rem', color: 'var(--slf-text-muted)', marginTop: 2 }}>Déclaré perdu</div>
                 </div>
 
-                <div style={{ background: '#ECFDF5', borderRadius: 12, padding: '0.75rem', border: '1px solid #A7F3D0' }}>
-                  <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#059669', textTransform: 'uppercase' }}>
+                <div style={{ background: 'var(--slf-found-bg)', borderRadius: 12, padding: '0.75rem', border: '1px solid var(--slf-found-border)' }}>
+                  <div style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--slf-found-text)', textTransform: 'uppercase' }}>
                     Objet Trouvé
                   </div>
-                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#065F46', marginTop: 2 }}>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--slf-text)', marginTop: 2 }}>
                     #{activeSelected.foundItemId || '—'}
                   </div>
-                  <div style={{ fontSize: '0.7rem', color: '#64748B', marginTop: 2 }}>Correspondant</div>
+                  <div style={{ fontSize: '0.7rem', color: 'var(--slf-text-muted)', marginTop: 2 }}>Correspondant</div>
                 </div>
               </div>
 
-              {/* Message complet */}
               <div style={{ marginBottom: '1.25rem' }}>
-                <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#64748B', marginBottom: '0.35rem' }}>
-                  Message de l'événement :
+                <div style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--slf-text-muted)', marginBottom: '0.35rem' }}>
+                  Message de l&apos;événement :
                 </div>
                 <div
                   style={{
-                    background: '#F8FAFC', border: '1px solid #E2E8F0',
+                    background: 'var(--slf-surface-muted)', border: '1px solid var(--slf-border)',
                     borderRadius: 10, padding: '0.75rem 0.85rem',
-                    fontSize: '0.84rem', color: '#334155', lineHeight: 1.5,
+                    fontSize: '0.84rem', color: 'var(--slf-text-secondary)', lineHeight: 1.5,
                   }}
                 >
                   {activeSelected.message}
                 </div>
               </div>
 
-              {/* Horodatage & Statut */}
-              <div style={{ fontSize: '0.76rem', color: '#64748B', marginBottom: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                <div>Date : <strong>{formatRelativeTime(activeSelected.createdAt)}</strong></div>
-                <div>Statut : <strong>{activeSelected.read ? 'Lu' : 'Non lu'}</strong></div>
+              <div style={{ fontSize: '0.76rem', color: 'var(--slf-text-muted)', marginBottom: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                <div>Date : <strong style={{ color: 'var(--slf-text)' }}>{formatRelativeTime(activeSelected.createdAt)}</strong></div>
+                <div>Statut : <strong style={{ color: 'var(--slf-text)' }}>{activeSelected.read ? 'Lu' : 'Non lu'}</strong></div>
               </div>
 
-              {/* Bouton d'action "Voir la page du match" */}
               {activeSelected.lostItemId && activeSelected.foundItemId && (
                 <Link
                   to={`/matches/${activeSelected.lostItemId}/${activeSelected.foundItemId}`}
@@ -1168,38 +1096,35 @@ const NotificationsPage = ({
               )}
             </div>
           ) : (
-            /* Mode Statistiques en direct & Résumé IA */
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem' }}>
-                <ShieldCheck size={18} color="#4F46E5" />
-                <span style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0F172A' }}>
+                <ShieldCheck size={18} color="var(--slf-accent)" />
+                <span style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--slf-text)' }}>
                   Performances de Matching
                 </span>
               </div>
 
-              {/* Carte Score Global */}
               <div
                 style={{
-                  background: 'linear-gradient(135deg, #EEF2FF 0%, #FAFAFE 100%)',
+                  background: 'var(--slf-accent-panel-gradient)',
                   borderRadius: 16, padding: '1.25rem',
-                  border: '1px solid #C7D2FE',
+                  border: '1px solid var(--slf-accent-border)',
                   marginBottom: '1.25rem',
                 }}
               >
-                <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#4F46E5', textTransform: 'uppercase' }}>
+                <div style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--slf-accent)', textTransform: 'uppercase' }}>
                   Précision globale du moteur
                 </div>
-                <div style={{ fontSize: '2rem', fontWeight: 800, color: '#0F172A', marginTop: '0.2rem' }}>
+                <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--slf-text)', marginTop: '0.2rem' }}>
                   {averageScore != null ? `${averageScore.toFixed(1)}%` : '—'}
                 </div>
-                <p style={{ fontSize: '0.78rem', color: '#64748B', margin: '0.4rem 0 0', lineHeight: 1.4 }}>
+                <p style={{ fontSize: '0.78rem', color: 'var(--slf-text-muted)', margin: '0.4rem 0 0', lineHeight: 1.4 }}>
                   Moyenne pondérée des similarités sémantiques sur les correspondances détectées.
                 </p>
               </div>
 
-              {/* Raccourcis de filtres rapides */}
               <div style={{ marginBottom: '1.25rem' }}>
-                <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#64748B', marginBottom: '0.5rem' }}>
+                <div style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--slf-text-muted)', marginBottom: '0.5rem' }}>
                   Filtres rapides :
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
@@ -1210,7 +1135,7 @@ const NotificationsPage = ({
                     style={{ justifyContent: 'space-between', padding: '0.5rem 0.75rem' }}
                   >
                     <span>Matchs haute confiance (≥ 80%)</span>
-                    <span style={{ fontWeight: 800, color: '#059669' }}>{highConfidenceCount}</span>
+                    <span style={{ fontWeight: 800, color: 'var(--slf-found-text)' }}>{highConfidenceCount}</span>
                   </button>
 
                   <button
@@ -1220,20 +1145,19 @@ const NotificationsPage = ({
                     style={{ justifyContent: 'space-between', padding: '0.5rem 0.75rem' }}
                   >
                     <span>Alertes non lues</span>
-                    <span style={{ fontWeight: 800, color: '#DC2626' }}>{unreadCount}</span>
+                    <span style={{ fontWeight: 800, color: 'var(--slf-danger-text)' }}>{unreadCount}</span>
                   </button>
                 </div>
               </div>
 
-              {/* Statut du système */}
               <div
                 style={{
-                  background: '#F8FAFC', borderRadius: 12,
-                  padding: '0.85rem 1rem', border: '1px solid #E2E8F0',
-                  fontSize: '0.75rem', color: '#64748B',
+                  background: 'var(--slf-surface-muted)', borderRadius: 12,
+                  padding: '0.85rem 1rem', border: '1px solid var(--slf-border)',
+                  fontSize: '0.75rem', color: 'var(--slf-text-muted)',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#059669', fontWeight: 700, marginBottom: '0.2rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--slf-found-text)', fontWeight: 700, marginBottom: '0.2rem' }}>
                   <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#10B981' }} />
                   Système actif · Polling 5s
                 </div>
@@ -1244,7 +1168,6 @@ const NotificationsPage = ({
         </div>
       </div>
 
-      {/* ── Drawer Mobile / Tablette pour l'inspection ── */}
       {activeSelected && (
         <div
           className="slf-drawer-overlay d-lg-none"
@@ -1252,20 +1175,20 @@ const NotificationsPage = ({
         >
           <div className="slf-drawer-content" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
-              <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0F172A' }}>
+              <span style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--slf-text)' }}>
                 Détail du Match
               </span>
               <button
                 type="button"
                 onClick={() => setSelectedNotificationId(null)}
-                style={{ background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', padding: 4 }}
+                style={{ background: 'none', border: 'none', color: 'var(--slf-text-muted)', cursor: 'pointer', padding: 4 }}
+                aria-label="Fermer"
               >
                 <X size={20} />
               </button>
             </div>
 
-            {/* Jauge */}
-            <div style={{ textAlign: 'center', padding: '1rem', background: '#F8FAFC', borderRadius: 16, marginBottom: '1rem' }}>
+            <div style={{ textAlign: 'center', padding: '1rem', background: 'var(--slf-surface-muted)', border: '1px solid var(--slf-border)', borderRadius: 16, marginBottom: '1rem' }}>
               <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.5rem' }}>
                 <CircularGauge
                   score={activeSelected.score ?? activeSelected.matchScore}
@@ -1273,22 +1196,20 @@ const NotificationsPage = ({
                   strokeWidth={5}
                 />
               </div>
-              <div style={{ fontWeight: 800, color: '#0F172A' }}>
+              <div style={{ fontWeight: 800, color: 'var(--slf-text)' }}>
                 {getScoreDetails(activeSelected.score ?? activeSelected.matchScore).tier}
               </div>
             </div>
 
-            {/* Message */}
             <div style={{ marginBottom: '1.25rem' }}>
-              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#64748B', marginBottom: '0.35rem' }}>
+              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--slf-text-muted)', marginBottom: '0.35rem' }}>
                 Description :
               </div>
-              <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 10, padding: '0.75rem', fontSize: '0.85rem' }}>
+              <div style={{ background: 'var(--slf-surface-muted)', border: '1px solid var(--slf-border)', borderRadius: 10, padding: '0.75rem', fontSize: '0.85rem', color: 'var(--slf-text-secondary)' }}>
                 {activeSelected.message}
               </div>
             </div>
 
-            {/* Boutons d'action */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               {activeSelected.lostItemId && activeSelected.foundItemId && (
                 <Link
@@ -1316,41 +1237,40 @@ const NotificationsPage = ({
         </div>
       )}
 
-      {/* ── Modale Préférences d'Alerte (Sauvegardée dans LocalStorage) ── */}
       {showPreferencesModal && (
         <div className="slf-modal-overlay" onClick={() => setShowPreferencesModal(false)}>
           <div className="slf-modal-box" onClick={(e) => e.stopPropagation()}>
             <div
               style={{
                 padding: '1.1rem 1.4rem',
-                borderBottom: '1px solid #F1F5F9',
+                borderBottom: '1px solid var(--slf-border-subtle)',
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Settings size={18} color="#4F46E5" />
-                <span style={{ fontSize: '0.95rem', fontWeight: 800, color: '#0F172A' }}>
-                  Préférences d'Alerte
+                <Settings size={18} color="var(--slf-accent)" />
+                <span style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--slf-text)' }}>
+                  Préférences d&apos;Alerte
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setShowPreferencesModal(false)}
-                style={{ background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', padding: 4 }}
+                style={{ background: 'none', border: 'none', color: 'var(--slf-text-muted)', cursor: 'pointer', padding: 4 }}
+                aria-label="Fermer"
               >
                 <X size={18} />
               </button>
             </div>
 
             <div style={{ padding: '1.4rem' }}>
-              {/* Toggle Toasts */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '1.25rem', borderBottom: '1px solid #F1F5F9' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '1.25rem', borderBottom: '1px solid var(--slf-border-subtle)' }}>
                 <div>
-                  <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0F172A' }}>
+                  <div style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--slf-text)' }}>
                     Notifications Toast en direct
                   </div>
-                  <div style={{ fontSize: '0.76rem', color: '#64748B', marginTop: 2 }}>
-                    Afficher un toast flottant lors d'une nouvelle correspondance
+                  <div style={{ fontSize: '0.76rem', color: 'var(--slf-text-muted)', marginTop: 2 }}>
+                    Afficher un toast flottant lors d&apos;une nouvelle correspondance
                   </div>
                 </div>
                 <button
@@ -1361,23 +1281,22 @@ const NotificationsPage = ({
                 />
               </div>
 
-              {/* Slider Seuil de Score */}
               <div style={{ paddingTop: '1.25rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
-                  <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0F172A' }}>
+                  <div style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--slf-text)' }}>
                     Seuil minimum de correspondance
                   </div>
                   <span
                     style={{
                       fontSize: '0.85rem', fontWeight: 800,
-                      color: '#4F46E5', background: '#EEF2FF',
+                      color: 'var(--slf-accent)', background: 'var(--slf-accent-bg)',
                       padding: '0.1rem 0.5rem', borderRadius: 6,
                     }}
                   >
                     {prefs.minMatchScore}%
                   </span>
                 </div>
-                <p style={{ fontSize: '0.76rem', color: '#64748B', marginBottom: '0.9rem' }}>
+                <p style={{ fontSize: '0.76rem', color: 'var(--slf-text-muted)', marginBottom: '0.9rem' }}>
                   Masquer automatiquement les notifications avec un score inférieur.
                 </p>
                 <input
@@ -1389,14 +1308,13 @@ const NotificationsPage = ({
                   onChange={(e) => updatePreferences({ minMatchScore: Number(e.target.value) })}
                   style={{ width: '100%', accentColor: '#4F46E5', cursor: 'pointer' }}
                 />
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: '#94A3B8', marginTop: '0.35rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: 'var(--slf-text-muted)', marginTop: '0.35rem' }}>
                   <span>Tout afficher (0%)</span>
                   <span>Strict (80%)</span>
                   <span>Exact (95%)</span>
                 </div>
               </div>
 
-              {/* Bouton fermeture */}
               <div style={{ marginTop: '1.75rem', textAlign: 'right' }}>
                 <button
                   type="button"

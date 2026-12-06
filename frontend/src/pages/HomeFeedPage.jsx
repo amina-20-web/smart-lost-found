@@ -30,9 +30,9 @@ const CATEGORY_LABELS = {
 
 const STATUS_BADGES = {
   PENDING: null,
-  MATCHED: { label: 'Correspondance détectée', bg: '#F5F3FF', color: '#6D28D9', border: '#DDD6FE' },
-  CLAIMED: { label: 'Restitué', bg: '#ECFDF5', color: '#047857', border: '#A7F3D0' },
-  ARCHIVED: { label: 'Archivé', bg: '#F1F5F9', color: '#64748B', border: '#E2E8F0' },
+  MATCHED: { label: 'Correspondance détectée', bg: 'var(--slf-matched-bg)', color: 'var(--slf-matched-text)', border: 'var(--slf-matched-border)' },
+  CLAIMED: { label: 'Restitué', bg: 'var(--slf-found-bg)', color: 'var(--slf-found-text)', border: 'var(--slf-found-border)' },
+  ARCHIVED: { label: 'Archivé', bg: 'var(--slf-surface-subtle)', color: 'var(--slf-text-muted)', border: 'var(--slf-border)' },
 };
 
 const FEED_CSS = `
@@ -42,11 +42,11 @@ const FEED_CSS = `
     padding: 1.5rem 1rem 4.5rem;
   }
   .slf-composer-card {
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
+    background: var(--slf-surface);
+    border: 1px solid var(--slf-border);
     border-radius: 16px;
     padding: 1.15rem 1.25rem;
-    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    box-shadow: var(--slf-shadow-sm);
     margin-bottom: 1.25rem;
   }
   .slf-feed-toolbar {
@@ -59,7 +59,8 @@ const FEED_CSS = `
   }
   .slf-filter-pills {
     display: inline-flex;
-    background: #E2E8F0;
+    background: var(--slf-surface-subtle);
+    border: 1px solid var(--slf-border);
     padding: 0.25rem;
     border-radius: 12px;
     gap: 0.2rem;
@@ -71,34 +72,32 @@ const FEED_CSS = `
     border-radius: 9px;
     font-size: 0.85rem;
     font-weight: 700;
-    color: #475569;
+    color: var(--slf-text-muted);
     cursor: pointer;
-    transition: all 0.15s ease;
   }
   .slf-filter-pill.active {
-    background: #FFFFFF;
-    color: #0F172A;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+    background: var(--slf-surface);
+    color: var(--slf-text);
+    box-shadow: var(--slf-shadow-sm);
   }
   .slf-post-card {
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
+    background: var(--slf-surface);
+    border: 1px solid var(--slf-border);
     border-radius: 18px;
     overflow: hidden;
-    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+    box-shadow: var(--slf-shadow-sm);
     margin-bottom: 1.15rem;
-    transition: box-shadow 0.18s ease, border-color 0.18s ease;
   }
   .slf-post-card:hover {
-    border-color: #CBD5E1;
-    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.07);
+    border-color: var(--slf-border-strong);
+    box-shadow: var(--slf-shadow-md);
   }
   .slf-post-media {
     width: 100%;
     max-height: 400px;
-    background: #F8FAFC;
-    border-top: 1px solid #F1F5F9;
-    border-bottom: 1px solid #F1F5F9;
+    background: var(--slf-surface-muted);
+    border-top: 1px solid var(--slf-border-subtle);
+    border-bottom: 1px solid var(--slf-border-subtle);
     overflow: hidden;
     display: flex;
     align-items: center;
@@ -140,10 +139,10 @@ const FeedImage = ({ src, alt, to }) => {
           justifyContent: 'center',
           gap: '0.55rem',
           padding: '1.35rem 1rem',
-          background: '#F8FAFC',
-          borderTop: '1px solid #F1F5F9',
-          borderBottom: '1px solid #F1F5F9',
-          color: '#94A3B8',
+          background: 'var(--slf-surface-muted)',
+          borderTop: '1px solid var(--slf-border-subtle)',
+          borderBottom: '1px solid var(--slf-border-subtle)',
+          color: 'var(--slf-text-muted)',
           textDecoration: 'none',
           fontSize: '0.82rem',
           fontWeight: 600,
@@ -219,14 +218,13 @@ const HomeFeedPage = () => {
     <>
       <style>{FEED_CSS}</style>
       <div className="slf-feed-shell">
-        {/* En-tête & Action rapide façon fil social */}
         <section className="slf-composer-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
             <div>
-              <h1 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0F172A', margin: 0, letterSpacing: '-0.02em' }}>
+              <h1 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--slf-text)', margin: 0, letterSpacing: '-0.02em' }}>
                 Annonces Objets Perdus &amp; Trouvés
               </h1>
-              <p style={{ fontSize: '0.86rem', color: '#64748B', margin: '0.25rem 0 0' }}>
+              <p style={{ fontSize: '0.86rem', color: 'var(--slf-text-muted)', margin: '0.25rem 0 0' }}>
                 Consultez les derniers signalements du campus ou publiez une annonce en quelques secondes.
               </p>
             </div>
@@ -261,7 +259,7 @@ const HomeFeedPage = () => {
               gap: '0.65rem',
               marginTop: '1rem',
               paddingTop: '0.9rem',
-              borderTop: '1px solid #F1F5F9',
+              borderTop: '1px solid var(--slf-border-subtle)',
               flexWrap: 'wrap',
             }}
           >
@@ -276,9 +274,9 @@ const HomeFeedPage = () => {
                 gap: '0.4rem',
                 padding: '0.55rem 0.85rem',
                 borderRadius: '10px',
-                background: '#FFF1F2',
-                border: '1px solid #FECDD3',
-                color: '#BE123C',
+                background: 'var(--slf-lost-bg)',
+                border: '1px solid var(--slf-lost-border)',
+                color: 'var(--slf-lost-text)',
                 fontWeight: 700,
                 fontSize: '0.82rem',
                 textDecoration: 'none',
@@ -297,9 +295,9 @@ const HomeFeedPage = () => {
                 gap: '0.4rem',
                 padding: '0.55rem 0.85rem',
                 borderRadius: '10px',
-                background: '#ECFDF5',
-                border: '1px solid #A7F3D0',
-                color: '#047857',
+                background: 'var(--slf-found-bg)',
+                border: '1px solid var(--slf-found-border)',
+                color: 'var(--slf-found-text)',
                 fontWeight: 700,
                 fontSize: '0.82rem',
                 textDecoration: 'none',
@@ -316,9 +314,9 @@ const HomeFeedPage = () => {
                 gap: '0.4rem',
                 padding: '0.55rem 0.9rem',
                 borderRadius: '10px',
-                background: '#EEF2FF',
-                border: '1px solid #C7D2FE',
-                color: '#4338CA',
+                background: 'var(--slf-accent-bg)',
+                border: '1px solid var(--slf-accent-border)',
+                color: 'var(--slf-accent-strong)',
                 fontWeight: 700,
                 fontSize: '0.82rem',
                 textDecoration: 'none',
@@ -329,7 +327,6 @@ const HomeFeedPage = () => {
           </div>
         </section>
 
-        {/* Filtres simples (All / Lost / Found) + Recherche */}
         <div className="slf-feed-toolbar">
           <div className="slf-filter-pills" role="tablist" aria-label="Filtrer les annonces">
             <button
@@ -342,7 +339,7 @@ const HomeFeedPage = () => {
             <button
               type="button"
               className={`slf-filter-pill${typeFilter === 'LOST' ? ' active' : ''}`}
-              style={typeFilter === 'LOST' ? { color: '#E11D48' } : undefined}
+              style={typeFilter === 'LOST' ? { color: 'var(--slf-lost-text)' } : undefined}
               onClick={() => setTypeFilter('LOST')}
             >
               Perdus ({counts.lost})
@@ -350,7 +347,7 @@ const HomeFeedPage = () => {
             <button
               type="button"
               className={`slf-filter-pill${typeFilter === 'FOUND' ? ' active' : ''}`}
-              style={typeFilter === 'FOUND' ? { color: '#059669' } : undefined}
+              style={typeFilter === 'FOUND' ? { color: 'var(--slf-found-text)' } : undefined}
               onClick={() => setTypeFilter('FOUND')}
             >
               Trouvés ({counts.found})
@@ -366,7 +363,7 @@ const HomeFeedPage = () => {
                   left: '0.8rem',
                   top: '50%',
                   transform: 'translateY(-50%)',
-                  color: '#94A3B8',
+                  color: 'var(--slf-text-muted)',
                 }}
               />
               <input
@@ -378,8 +375,9 @@ const HomeFeedPage = () => {
                   width: '100%',
                   padding: '0.52rem 0.85rem 0.52rem 2.25rem',
                   borderRadius: '10px',
-                  border: '1px solid #CBD5E1',
-                  background: '#FFFFFF',
+                  border: '1px solid var(--slf-border-strong)',
+                  background: 'var(--slf-input-bg)',
+                  color: 'var(--slf-text)',
                   fontSize: '0.85rem',
                   outline: 'none',
                 }}
@@ -398,9 +396,9 @@ const HomeFeedPage = () => {
                 width: '36px',
                 height: '36px',
                 borderRadius: '10px',
-                border: '1px solid #CBD5E1',
-                background: '#FFFFFF',
-                color: '#475569',
+                border: '1px solid var(--slf-border-strong)',
+                background: 'var(--slf-surface)',
+                color: 'var(--slf-text-body)',
                 cursor: 'pointer',
               }}
             >
@@ -409,15 +407,14 @@ const HomeFeedPage = () => {
           </div>
         </div>
 
-        {/* État Erreur */}
         {error && (
           <div
             style={{
-              background: '#FFF1F2',
-              border: '1px solid #FECDD3',
+              background: 'var(--slf-lost-bg)',
+              border: '1px solid var(--slf-lost-border)',
               borderRadius: '14px',
               padding: '1rem 1.25rem',
-              color: '#9F1239',
+              color: 'var(--slf-lost-heading)',
               marginBottom: '1.25rem',
               display: 'flex',
               alignItems: 'center',
@@ -449,49 +446,47 @@ const HomeFeedPage = () => {
           </div>
         )}
 
-        {/* État Chargement */}
         {loading && !error && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
                 style={{
-                  background: '#FFFFFF',
-                  border: '1px solid #E2E8F0',
+                  background: 'var(--slf-surface)',
+                  border: '1px solid var(--slf-border)',
                   borderRadius: '18px',
                   padding: '1.25rem',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.9rem' }}>
-                  <div style={{ width: 38, height: 38, borderRadius: '50%', background: '#E2E8F0' }} />
+                  <div style={{ width: 38, height: 38, borderRadius: '50%', background: 'var(--slf-skeleton-b)' }} />
                   <div style={{ flex: 1 }}>
-                    <div style={{ width: '35%', height: 12, borderRadius: 6, background: '#E2E8F0', marginBottom: 6 }} />
-                    <div style={{ width: '22%', height: 10, borderRadius: 6, background: '#F1F5F9' }} />
+                    <div style={{ width: '35%', height: 12, borderRadius: 6, background: 'var(--slf-skeleton-b)', marginBottom: 6 }} />
+                    <div style={{ width: '22%', height: 10, borderRadius: 6, background: 'var(--slf-skeleton-a)' }} />
                   </div>
                 </div>
-                <div style={{ width: '65%', height: 16, borderRadius: 6, background: '#E2E8F0', marginBottom: 8 }} />
-                <div style={{ width: '92%', height: 12, borderRadius: 6, background: '#F1F5F9' }} />
+                <div style={{ width: '65%', height: 16, borderRadius: 6, background: 'var(--slf-skeleton-b)', marginBottom: 8 }} />
+                <div style={{ width: '92%', height: 12, borderRadius: 6, background: 'var(--slf-skeleton-a)' }} />
               </div>
             ))}
           </div>
         )}
 
-        {/* État Vide */}
         {!loading && !error && visibleItems.length === 0 && (
           <div
             style={{
-              background: '#FFFFFF',
-              border: '1px dashed #CBD5E1',
+              background: 'var(--slf-surface)',
+              border: '1px dashed var(--slf-border-strong)',
               borderRadius: '18px',
               padding: '3rem 1.5rem',
               textAlign: 'center',
             }}
           >
-            <ImageIcon size={36} color="#94A3B8" style={{ marginBottom: '0.75rem' }} />
-            <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0F172A', margin: '0 0 0.4rem' }}>
+            <ImageIcon size={36} color="var(--slf-text-muted)" style={{ marginBottom: '0.75rem' }} />
+            <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--slf-text)', margin: '0 0 0.4rem' }}>
               Aucune annonce à afficher
             </h2>
-            <p style={{ fontSize: '0.88rem', color: '#64748B', margin: '0 auto 1.25rem', maxWidth: '380px' }}>
+            <p style={{ fontSize: '0.88rem', color: 'var(--slf-text-muted)', margin: '0 auto 1.25rem', maxWidth: '380px' }}>
               {searchQuery || typeFilter !== 'ALL'
                 ? 'Aucune annonce ne correspond à votre recherche. Essayez un autre filtre.'
                 : 'Soyez le premier à publier une annonce d’objet perdu ou trouvé !'}
@@ -516,7 +511,6 @@ const HomeFeedPage = () => {
           </div>
         )}
 
-        {/* Fil d'actualité vertical */}
         {!loading && !error && visibleItems.length > 0 && (
           <div>
             {visibleItems.map((item) => {
@@ -529,7 +523,6 @@ const HomeFeedPage = () => {
 
               return (
                 <article key={item.id} className="slf-post-card">
-                  {/* En-tête du post */}
                   <div
                     style={{
                       padding: '1rem 1.25rem 0.75rem',
@@ -561,7 +554,7 @@ const HomeFeedPage = () => {
                         U{item.user_id}
                       </div>
                       <div>
-                        <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0F172A' }}>
+                        <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--slf-text)' }}>
                           Utilisateur #{item.user_id}
                         </div>
                         <div
@@ -570,7 +563,7 @@ const HomeFeedPage = () => {
                             alignItems: 'center',
                             gap: '0.35rem',
                             fontSize: '0.76rem',
-                            color: '#64748B',
+                            color: 'var(--slf-text-muted)',
                           }}
                           title={item.created_at || item.date}
                         >
@@ -603,9 +596,9 @@ const HomeFeedPage = () => {
                           letterSpacing: '0.04em',
                           padding: '0.26rem 0.7rem',
                           borderRadius: '999px',
-                          background: isLost ? '#FFE4E6' : '#DCFCE7',
-                          color: isLost ? '#BE123C' : '#15803D',
-                          border: `1px solid ${isLost ? '#FECDD3' : '#BBF7D0'}`,
+                          background: isLost ? 'var(--slf-lost-pill-bg)' : 'var(--slf-found-pill-bg)',
+                          color: isLost ? 'var(--slf-lost-text)' : 'var(--slf-found-text)',
+                          border: `1px solid ${isLost ? 'var(--slf-lost-border)' : 'var(--slf-found-border)'}`,
                         }}
                       >
                         {isLost ? 'PERDU (LOST)' : 'TROUVÉ (FOUND)'}
@@ -613,13 +606,12 @@ const HomeFeedPage = () => {
                     </div>
                   </div>
 
-                  {/* Contenu du post */}
                   <div style={{ padding: '0 1.25rem 0.95rem' }}>
                     <h2
                       style={{
                         fontSize: '1.12rem',
                         fontWeight: 800,
-                        color: '#0F172A',
+                        color: 'var(--slf-text)',
                         margin: '0 0 0.4rem',
                         lineHeight: 1.35,
                       }}
@@ -630,7 +622,7 @@ const HomeFeedPage = () => {
                     <p
                       style={{
                         fontSize: '0.92rem',
-                        color: '#334155',
+                        color: 'var(--slf-text-secondary)',
                         lineHeight: 1.55,
                         margin: '0 0 0.85rem',
                         whiteSpace: 'pre-line',
@@ -645,24 +637,24 @@ const HomeFeedPage = () => {
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '0.3rem',
-                          background: '#F8FAFC',
-                          border: '1px solid #E2E8F0',
-                          color: '#334155',
+                          background: 'var(--slf-surface-muted)',
+                          border: '1px solid var(--slf-border)',
+                          color: 'var(--slf-text-secondary)',
                           padding: '0.28rem 0.65rem',
                           borderRadius: '8px',
                           fontWeight: 600,
                         }}
                       >
-                        <Tag size={13} color="#4F46E5" /> {categoryLabel}
+                        <Tag size={13} color="var(--slf-accent)" /> {categoryLabel}
                       </span>
                       <span
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '0.3rem',
-                          background: '#F8FAFC',
-                          border: '1px solid #E2E8F0',
-                          color: '#334155',
+                          background: 'var(--slf-surface-muted)',
+                          border: '1px solid var(--slf-border)',
+                          color: 'var(--slf-text-secondary)',
                           padding: '0.28rem 0.65rem',
                           borderRadius: '8px',
                           fontWeight: 600,
@@ -675,48 +667,46 @@ const HomeFeedPage = () => {
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '0.3rem',
-                          background: '#F8FAFC',
-                          border: '1px solid #E2E8F0',
-                          color: '#334155',
+                          background: 'var(--slf-surface-muted)',
+                          border: '1px solid var(--slf-border)',
+                          color: 'var(--slf-text-secondary)',
                           padding: '0.28rem 0.65rem',
                           borderRadius: '8px',
                           fontWeight: 600,
                         }}
                       >
-                        <Palette size={13} color="#7C3AED" /> {item.color}
+                        <Palette size={13} color="#8B5CF6" /> {item.color}
                       </span>
                       <span
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '0.3rem',
-                          background: '#F8FAFC',
-                          border: '1px solid #E2E8F0',
-                          color: '#334155',
+                          background: 'var(--slf-surface-muted)',
+                          border: '1px solid var(--slf-border)',
+                          color: 'var(--slf-text-secondary)',
                           padding: '0.28rem 0.65rem',
                           borderRadius: '8px',
                           fontWeight: 600,
                         }}
                       >
-                        <Calendar size={13} color="#059669" /> {item.date}
+                        <Calendar size={13} color="#10B981" /> {item.date}
                       </span>
                     </div>
                   </div>
 
-                  {/* Photo de l'objet (si disponible) */}
                   <FeedImage src={item.image_url} alt={item.title} to={`/items/${item.id}`} />
 
-                  {/* Pied du post */}
                   <div
                     style={{
                       padding: '0.75rem 1.25rem',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      background: '#FAFBFC',
+                      background: 'var(--slf-surface-footer-card)',
                     }}
                   >
-                    <span style={{ fontSize: '0.76rem', color: '#94A3B8', fontWeight: 600 }}>
+                    <span style={{ fontSize: '0.76rem', color: 'var(--slf-text-muted)', fontWeight: 600 }}>
                       Annonce #{item.id}
                     </span>
 
@@ -728,8 +718,8 @@ const HomeFeedPage = () => {
                         gap: '0.35rem',
                         padding: '0.42rem 0.9rem',
                         borderRadius: '9px',
-                        background: '#EEF2FF',
-                        color: '#4F46E5',
+                        background: 'var(--slf-accent-bg)',
+                        color: 'var(--slf-accent)',
                         fontSize: '0.82rem',
                         fontWeight: 700,
                         textDecoration: 'none',

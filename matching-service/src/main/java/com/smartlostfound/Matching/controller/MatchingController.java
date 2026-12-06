@@ -4,8 +4,10 @@ import com.smartlostfound.Matching.dto.ItemDto;
 import com.smartlostfound.Matching.dto.MatchDto;
 import com.smartlostfound.Matching.entity.Item;
 import com.smartlostfound.Matching.entity.Match;
+import com.smartlostfound.Matching.security.JwtTokenVerifier;
 import com.smartlostfound.Matching.service.MatchingAlgorithm;
 import com.smartlostfound.Matching.service.MatchingService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,9 +15,10 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashMap;
 import java.util.List;
@@ -28,16 +31,34 @@ public class MatchingController {
 
     private final MatchingService matchingService;
     private final MatchingAlgorithm matchingAlgorithm;
+    private final JwtTokenVerifier jwtTokenVerifier;
 
     public MatchingController(MatchingService matchingService, MatchingAlgorithm matchingAlgorithm) {
-        this.matchingService = matchingService;
-        this.matchingAlgorithm = matchingAlgorithm;
+        this(matchingService, matchingAlgorithm, null);
     }
 
-    /**
-     * Submit an item to matching_db and execute matching against existing active items.
-     * Useful for testing and manual validation.
-     */
+    @Autowired
+    public MatchingController(MatchingService matchingService,
+                              MatchingAlgorithm matchingAlgorithm,
+                              JwtTokenVerifier jwtTokenVerifier) {
+        this.matchingService = matchingService;
+        this.matchingAlgorithm = matchingAlgorithm;
+        this.jwtTokenVerifier = jwtTokenVerifier;
+    }
+
+    private void assertMatchAccess(String authHeader, Match match) {
+        if (jwtTokenVerifier == null) {
+            return;
+        }
+        Long authUserId = jwtTokenVerifier.requireAuthenticatedUserId(authHeader);
+        if (!matchingService.isUserInvolvedInMatch(match, authUserId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Accès refusé aux données de correspondance d'un autre utilisateur."
+            );
+        }
+    }
+
     @PostMapping("/items")
     public ResponseEntity<Map<String, Object>> createAndMatchItem(@RequestBody ItemDto itemDto) {
         Item item = itemDto.toEntity();
@@ -66,15 +87,25 @@ public class MatchingController {
     }
 
     @GetMapping("/matches")
-    public ResponseEntity<List<MatchDto>> getAllMatches() {
-        List<MatchDto> matches = matchingService.getAllMatches().stream()
-                .map(MatchDto::fromEntity)
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(matches);
+    public ResponseEntity<List<MatchDto>> getAllMatches(
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        List<Match> matches;
+        if (jwtTokenVerifier != null) {
+            Long authUserId = jwtTokenVerifier.requireAuthenticatedUserId(authHeader);
+            matches = matchingService.getMatchesByUserId(authUserId);
+        } else {
+            matches = matchingService.getAllMatches();
+        }
+        return ResponseEntity.ok(matches.stream().map(MatchDto::fromEntity).collect(Collectors.toList()));
     }
 
     @GetMapping("/matches/user/{userId}")
-    public ResponseEntity<List<MatchDto>> getMatchesByUser(@PathVariable Long userId) {
+    public ResponseEntity<List<MatchDto>> getMatchesByUser(
+            @PathVariable Long userId,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        if (jwtTokenVerifier != null) {
+            jwtTokenVerifier.assertSameUser(authHeader, userId);
+        }
         List<MatchDto> matches = matchingService.getMatchesByUserId(userId).stream()
                 .map(MatchDto::fromEntity)
                 .collect(Collectors.toList());
@@ -89,20 +120,31 @@ public class MatchingController {
         return ResponseEntity.ok(matches);
     }
 
+    @GetMapping("/matches/item/{itemId}/details")
+    public ResponseEntity<List<Map<String, Object>>> getEnrichedMatchesByItem(@PathVariable Long itemId) {
+        return ResponseEntity.ok(matchingService.getEnrichedMatchesByItemId(itemId));
+    }
+
     @GetMapping("/matches/stats")
     public ResponseEntity<com.smartlostfound.Matching.dto.MatchingStatsDto> getStats() {
         return ResponseEntity.ok(matchingService.getStats());
     }
 
     @GetMapping("/matches/{id}")
-    public ResponseEntity<MatchDto> getMatchById(@PathVariable Long id) {
+    public ResponseEntity<MatchDto> getMatchById(
+            @PathVariable Long id,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
         Match match = matchingService.getMatchById(id);
+        assertMatchAccess(authHeader, match);
         return ResponseEntity.ok(MatchDto.fromEntity(match));
     }
 
     @GetMapping("/matches/{id}/details")
-    public ResponseEntity<Map<String, Object>> getMatchDetails(@PathVariable Long id) {
+    public ResponseEntity<Map<String, Object>> getMatchDetails(
+            @PathVariable Long id,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
         Match match = matchingService.getMatchById(id);
+        assertMatchAccess(authHeader, match);
         Item lostItem = matchingService.getItemById(match.getLostItemId());
         Item foundItem = matchingService.getItemById(match.getFoundItemId());
         com.smartlostfound.Matching.dto.MatchExplanationDto explanation = matchingAlgorithm.explainMatch(lostItem, foundItem);
@@ -117,7 +159,13 @@ public class MatchingController {
     }
 
     @PatchMapping("/matches/{id}/status")
-    public ResponseEntity<MatchDto> updateMatchStatus(@PathVariable Long id, @RequestBody Map<String, String> body) {
+    public ResponseEntity<MatchDto> updateMatchStatus(
+            @PathVariable Long id,
+            @RequestBody Map<String, String> body,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        Match existing = matchingService.getMatchById(id);
+        assertMatchAccess(authHeader, existing);
+
         String statusStr = body.get("status");
         if (statusStr == null || statusStr.isBlank()) {
             return ResponseEntity.badRequest().build();
@@ -148,9 +196,6 @@ public class MatchingController {
         return ResponseEntity.ok(matches);
     }
 
-    /**
-     * Ad-hoc evaluation between two items to preview matching score without persisting.
-     */
     @PostMapping("/evaluate")
     public ResponseEntity<Map<String, Object>> evaluateMatch(@RequestBody Map<String, ItemDto> pair) {
         ItemDto item1Dto = pair.get("item1");

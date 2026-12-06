@@ -49,12 +49,30 @@ api.interceptors.response.use(
 // ─────────────────────────────────────────────────────────────────
 
 /**
+ * Détermine la catégorie d'une notification ('MATCHING' ou 'GENERAL').
+ * @param {Object} notif
+ * @returns {'MATCHING' | 'GENERAL'}
+ */
+export const getNotificationCategory = (notif) => {
+  if (!notif) return 'GENERAL';
+  if (typeof notif.type === 'string' && notif.type.trim()) {
+    return notif.type.trim().toUpperCase() === 'MATCHING' ? 'MATCHING' : 'GENERAL';
+  }
+  if (notif.lostItemId != null || notif.foundItemId != null || notif.score != null || notif.matchScore != null) {
+    return 'MATCHING';
+  }
+  return 'GENERAL';
+};
+
+/**
  * Récupère toutes les notifications d'un utilisateur (plus récentes en premier).
  * @param {number} userId
+ * @param {string|null} [type] - Optionnel : 'MATCHING' ou 'GENERAL'
  * @returns {Promise<Notification[]>}
  */
-export const getUserNotifications = async (userId) => {
-  const { data } = await api.get(`/user/${userId}`);
+export const getUserNotifications = async (userId, type = null) => {
+  const params = type && type !== 'ALL' ? { type } : undefined;
+  const { data } = await api.get(`/user/${userId}`, { params });
   return data;
 };
 
@@ -135,7 +153,7 @@ export const useNotificationPolling = (
   const isFirstPoll = useRef(true);
 
   const poll = useCallback(async () => {
-    if (!userId) return;
+    if (!userId || !localStorage.getItem('slf_token')) return;
 
     try {
       const notifications = await getUserNotifications(userId);

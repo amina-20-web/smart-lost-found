@@ -20,8 +20,23 @@ public class Notification {
     @Column(name = "found_item_id")
     private Long foundItemId;
 
+    @Column(name = "match_id")
+    private Long matchId;
+
     @Column(name = "score")
     private Double score;
+
+    @Column(name = "type", length = 30)
+    private String type;
+
+    @Column(name = "title", length = 200)
+    private String title;
+
+    @Column(name = "lost_item_title", length = 200)
+    private String lostItemTitle;
+
+    @Column(name = "found_item_title", length = 200)
+    private String foundItemTitle;
 
     @Column(name = "message", nullable = false, length = 500)
     private String message;
@@ -41,6 +56,8 @@ public class Notification {
         this.foundItemId = foundItemId;
         this.score = score;
         this.message = message;
+        this.type = (lostItemId != null || foundItemId != null || score != null) ? "MATCHING" : "GENERAL";
+        this.title = "MATCHING".equals(this.type) ? "Nouvelle correspondance trouvée !" : "Notification";
         this.read = false;
         this.createdAt = LocalDateTime.now();
     }
@@ -49,6 +66,16 @@ public class Notification {
     protected void onCreate() {
         if (this.createdAt == null) {
             this.createdAt = LocalDateTime.now();
+        }
+        if (this.type == null || this.type.isBlank()) {
+            this.type = (this.lostItemId != null || this.foundItemId != null || this.score != null)
+                    ? "MATCHING"
+                    : "GENERAL";
+        }
+        if (this.title == null || this.title.isBlank()) {
+            this.title = "MATCHING".equalsIgnoreCase(this.type)
+                    ? "Nouvelle correspondance trouvée !"
+                    : "Notification";
         }
     }
 
@@ -84,12 +111,60 @@ public class Notification {
         this.foundItemId = foundItemId;
     }
 
+    public Long getMatchId() {
+        return matchId;
+    }
+
+    public void setMatchId(Long matchId) {
+        this.matchId = matchId;
+    }
+
     public Double getScore() {
         return score;
     }
 
     public void setScore(Double score) {
         this.score = score;
+    }
+
+    public String getType() {
+        if (type == null || type.isBlank()) {
+            return (lostItemId != null || foundItemId != null || score != null) ? "MATCHING" : "GENERAL";
+        }
+        return type.toUpperCase();
+    }
+
+    public void setType(String type) {
+        this.type = type;
+    }
+
+    public String getTitle() {
+        if (title == null || title.isBlank()) {
+            return "MATCHING".equalsIgnoreCase(getType())
+                    ? "Nouvelle correspondance trouvée !"
+                    : "Notification";
+        }
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getLostItemTitle() {
+        return lostItemTitle;
+    }
+
+    public void setLostItemTitle(String lostItemTitle) {
+        this.lostItemTitle = lostItemTitle;
+    }
+
+    public String getFoundItemTitle() {
+        return foundItemTitle;
+    }
+
+    public void setFoundItemTitle(String foundItemTitle) {
+        this.foundItemTitle = foundItemTitle;
     }
 
     public String getMessage() {

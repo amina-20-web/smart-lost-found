@@ -6,11 +6,30 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  UserPlus, Mail, Lock, User, Phone, CheckCircle2,
-  AlertCircle, ArrowRight, ShieldCheck
+  UserPlus, Mail, Lock, User, Phone,
+  AlertCircle, ArrowRight
 } from 'lucide-react';
 
 import { register } from '../services/authService';
+
+const inputStyle = {
+  width: '100%',
+  padding: '0.65rem 0.85rem 0.65rem 2.45rem',
+  borderRadius: '10px',
+  border: '1px solid var(--slf-border-strong)',
+  background: 'var(--slf-input-bg)',
+  color: 'var(--slf-text)',
+  fontSize: '0.9rem',
+  outline: 'none',
+};
+
+const labelStyle = {
+  display: 'block',
+  fontSize: '0.83rem',
+  fontWeight: 700,
+  color: 'var(--slf-text-secondary)',
+  marginBottom: '0.35rem',
+};
 
 const RegisterPage = ({ onRegisterSuccess }) => {
   const navigate = useNavigate();
@@ -77,48 +96,46 @@ const RegisterPage = ({ onRegisterSuccess }) => {
     <div style={{ maxWidth: '520px', margin: '3.5rem auto 5rem', padding: '0 1.5rem' }}>
       <div
         style={{
-          background: '#FFFFFF',
-          border: '1px solid #E2E8F0',
+          background: 'var(--slf-surface)',
+          border: '1px solid var(--slf-border)',
           borderRadius: '24px',
           padding: '2.5rem 2.25rem',
-          boxShadow: '0 10px 30px -5px rgba(15, 23, 42, 0.05)',
+          boxShadow: 'var(--slf-shadow-lg)',
         }}
       >
-        {/* En-tête */}
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
           <div
             style={{
               width: '56px',
               height: '56px',
               borderRadius: '16px',
-              background: 'linear-gradient(135deg, #EEF2FF 0%, #E0E7FF 100%)',
-              color: '#4F46E5',
+              background: 'var(--slf-accent-bg-gradient)',
+              color: 'var(--slf-accent)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               margin: '0 auto 1rem',
-              boxShadow: '0 4px 12px rgba(79, 70, 229, 0.15)',
+              boxShadow: '0 4px 12px rgba(79, 70, 229, 0.18)',
             }}
           >
             <UserPlus size={28} />
           </div>
-          <h1 style={{ fontSize: '1.65rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.025em' }}>
+          <h1 style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--slf-text)', letterSpacing: '-0.025em' }}>
             Créer un compte
           </h1>
-          <p style={{ color: '#64748B', fontSize: '0.88rem', marginTop: '0.35rem' }}>
-            Rejoignez la plateforme Smart Lost & Found pour déclarer et retrouver vos objets.
+          <p style={{ color: 'var(--slf-text-muted)', fontSize: '0.88rem', marginTop: '0.35rem' }}>
+            Rejoignez la plateforme Smart Lost &amp; Found pour déclarer et retrouver vos objets.
           </p>
         </div>
 
-        {/* Message d'erreur */}
         {error && (
           <div
             style={{
-              background: '#FFF1F2',
-              border: '1px solid #FECDD3',
+              background: 'var(--slf-lost-bg)',
+              border: '1px solid var(--slf-lost-border)',
               borderRadius: '12px',
               padding: '0.85rem 1rem',
-              color: '#9F1239',
+              color: 'var(--slf-lost-heading)',
               fontSize: '0.86rem',
               marginBottom: '1.5rem',
               display: 'flex',
@@ -131,15 +148,11 @@ const RegisterPage = ({ onRegisterSuccess }) => {
           </div>
         )}
 
-        {/* Formulaire */}
         <form onSubmit={handleSubmit}>
-          {/* Nom complet */}
           <div style={{ marginBottom: '1.2rem' }}>
-            <label style={{ display: 'block', fontSize: '0.83rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
-              Nom et prénom *
-            </label>
+            <label style={labelStyle}>Nom et prénom *</label>
             <div style={{ position: 'relative' }}>
-              <User size={16} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+              <User size={16} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--slf-text-muted)' }} />
               <input
                 type="text"
                 name="full_name"
@@ -147,25 +160,15 @@ const RegisterPage = ({ onRegisterSuccess }) => {
                 placeholder="Ex : Amina Alami"
                 value={formData.full_name}
                 onChange={handleChange}
-                style={{
-                  width: '100%',
-                  padding: '0.65rem 0.85rem 0.65rem 2.45rem',
-                  borderRadius: '10px',
-                  border: '1px solid #CBD5E1',
-                  fontSize: '0.9rem',
-                  outline: 'none',
-                }}
+                style={inputStyle}
               />
             </div>
           </div>
 
-          {/* Email */}
           <div style={{ marginBottom: '1.2rem' }}>
-            <label style={{ display: 'block', fontSize: '0.83rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
-              Adresse email *
-            </label>
+            <label style={labelStyle}>Adresse email *</label>
             <div style={{ position: 'relative' }}>
-              <Mail size={16} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+              <Mail size={16} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--slf-text-muted)' }} />
               <input
                 type="email"
                 name="email"
@@ -173,50 +176,30 @@ const RegisterPage = ({ onRegisterSuccess }) => {
                 placeholder="exemple@univ.ma"
                 value={formData.email}
                 onChange={handleChange}
-                style={{
-                  width: '100%',
-                  padding: '0.65rem 0.85rem 0.65rem 2.45rem',
-                  borderRadius: '10px',
-                  border: '1px solid #CBD5E1',
-                  fontSize: '0.9rem',
-                  outline: 'none',
-                }}
+                style={inputStyle}
               />
             </div>
           </div>
 
-          {/* Téléphone */}
           <div style={{ marginBottom: '1.2rem' }}>
-            <label style={{ display: 'block', fontSize: '0.83rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
-              Numéro de téléphone (optionnel)
-            </label>
+            <label style={labelStyle}>Numéro de téléphone (optionnel)</label>
             <div style={{ position: 'relative' }}>
-              <Phone size={16} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+              <Phone size={16} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--slf-text-muted)' }} />
               <input
                 type="tel"
                 name="phone"
                 placeholder="+212 600-000000"
                 value={formData.phone}
                 onChange={handleChange}
-                style={{
-                  width: '100%',
-                  padding: '0.65rem 0.85rem 0.65rem 2.45rem',
-                  borderRadius: '10px',
-                  border: '1px solid #CBD5E1',
-                  fontSize: '0.9rem',
-                  outline: 'none',
-                }}
+                style={inputStyle}
               />
             </div>
           </div>
 
-          {/* Mot de passe */}
           <div style={{ marginBottom: '1.2rem' }}>
-            <label style={{ display: 'block', fontSize: '0.83rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
-              Mot de passe *
-            </label>
+            <label style={labelStyle}>Mot de passe *</label>
             <div style={{ position: 'relative' }}>
-              <Lock size={16} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+              <Lock size={16} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--slf-text-muted)' }} />
               <input
                 type="password"
                 name="password"
@@ -224,25 +207,15 @@ const RegisterPage = ({ onRegisterSuccess }) => {
                 placeholder="Minimum 6 caractères"
                 value={formData.password}
                 onChange={handleChange}
-                style={{
-                  width: '100%',
-                  padding: '0.65rem 0.85rem 0.65rem 2.45rem',
-                  borderRadius: '10px',
-                  border: '1px solid #CBD5E1',
-                  fontSize: '0.9rem',
-                  outline: 'none',
-                }}
+                style={inputStyle}
               />
             </div>
           </div>
 
-          {/* Confirmation mot de passe */}
           <div style={{ marginBottom: '1.75rem' }}>
-            <label style={{ display: 'block', fontSize: '0.83rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
-              Confirmer le mot de passe *
-            </label>
+            <label style={labelStyle}>Confirmer le mot de passe *</label>
             <div style={{ position: 'relative' }}>
-              <Lock size={16} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+              <Lock size={16} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--slf-text-muted)' }} />
               <input
                 type="password"
                 name="confirmPassword"
@@ -250,19 +223,11 @@ const RegisterPage = ({ onRegisterSuccess }) => {
                 placeholder="Retapez votre mot de passe"
                 value={formData.confirmPassword}
                 onChange={handleChange}
-                style={{
-                  width: '100%',
-                  padding: '0.65rem 0.85rem 0.65rem 2.45rem',
-                  borderRadius: '10px',
-                  border: '1px solid #CBD5E1',
-                  fontSize: '0.9rem',
-                  outline: 'none',
-                }}
+                style={inputStyle}
               />
             </div>
           </div>
 
-          {/* Bouton Inscription */}
           <button
             type="submit"
             disabled={loading}
@@ -285,16 +250,15 @@ const RegisterPage = ({ onRegisterSuccess }) => {
           >
             {loading ? 'Création du compte...' : (
               <>
-                S'inscrire et commencer <ArrowRight size={16} />
+                S&apos;inscrire et commencer <ArrowRight size={16} />
               </>
             )}
           </button>
         </form>
 
-        {/* Lien vers Connexion */}
-        <div style={{ textAlign: 'center', marginTop: '1.75rem', fontSize: '0.86rem', color: '#64748B' }}>
+        <div style={{ textAlign: 'center', marginTop: '1.75rem', fontSize: '0.86rem', color: 'var(--slf-text-muted)' }}>
           Vous avez déjà un compte ?{' '}
-          <Link to="/login" style={{ color: '#4F46E5', fontWeight: 700, textDecoration: 'none' }}>
+          <Link to="/login" style={{ color: 'var(--slf-accent)', fontWeight: 700, textDecoration: 'none' }}>
             Se connecter
           </Link>
         </div>

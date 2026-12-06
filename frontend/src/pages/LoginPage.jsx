@@ -6,10 +6,21 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  LogIn, Mail, Lock, AlertCircle, ArrowRight, Shield
+  LogIn, Mail, Lock, AlertCircle, ArrowRight
 } from 'lucide-react';
 
 import { login } from '../services/authService';
+
+const inputStyle = {
+  width: '100%',
+  padding: '0.65rem 0.85rem 0.65rem 2.45rem',
+  borderRadius: '10px',
+  border: '1px solid var(--slf-border-strong)',
+  background: 'var(--slf-input-bg)',
+  color: 'var(--slf-text)',
+  fontSize: '0.9rem',
+  outline: 'none',
+};
 
 const LoginPage = ({ onLoginSuccess }) => {
   const navigate = useNavigate();
@@ -59,48 +70,46 @@ const LoginPage = ({ onLoginSuccess }) => {
     <div style={{ maxWidth: '480px', margin: '4rem auto 5rem', padding: '0 1.5rem' }}>
       <div
         style={{
-          background: '#FFFFFF',
-          border: '1px solid #E2E8F0',
+          background: 'var(--slf-surface)',
+          border: '1px solid var(--slf-border)',
           borderRadius: '24px',
           padding: '2.5rem 2.25rem',
-          boxShadow: '0 10px 30px -5px rgba(15, 23, 42, 0.05)',
+          boxShadow: 'var(--slf-shadow-lg)',
         }}
       >
-        {/* En-tête */}
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
           <div
             style={{
               width: '56px',
               height: '56px',
               borderRadius: '16px',
-              background: 'linear-gradient(135deg, #EEF2FF 0%, #E0E7FF 100%)',
-              color: '#4F46E5',
+              background: 'var(--slf-accent-bg-gradient)',
+              color: 'var(--slf-accent)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               margin: '0 auto 1rem',
-              boxShadow: '0 4px 12px rgba(79, 70, 229, 0.15)',
+              boxShadow: '0 4px 12px rgba(79, 70, 229, 0.18)',
             }}
           >
             <LogIn size={28} />
           </div>
-          <h1 style={{ fontSize: '1.65rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.025em' }}>
+          <h1 style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--slf-text)', letterSpacing: '-0.025em' }}>
             Connexion
           </h1>
-          <p style={{ color: '#64748B', fontSize: '0.88rem', marginTop: '0.35rem' }}>
-            Accédez à votre espace Smart Lost & Found.
+          <p style={{ color: 'var(--slf-text-muted)', fontSize: '0.88rem', marginTop: '0.35rem' }}>
+            Accédez à votre espace Smart Lost &amp; Found.
           </p>
         </div>
 
-        {/* Message d'erreur */}
         {error && (
           <div
             style={{
-              background: '#FFF1F2',
-              border: '1px solid #FECDD3',
+              background: 'var(--slf-lost-bg)',
+              border: '1px solid var(--slf-lost-border)',
               borderRadius: '12px',
               padding: '0.85rem 1rem',
-              color: '#9F1239',
+              color: 'var(--slf-lost-heading)',
               fontSize: '0.86rem',
               marginBottom: '1.5rem',
               display: 'flex',
@@ -113,15 +122,13 @@ const LoginPage = ({ onLoginSuccess }) => {
           </div>
         )}
 
-        {/* Formulaire */}
         <form onSubmit={handleSubmit}>
-          {/* Email */}
           <div style={{ marginBottom: '1.25rem' }}>
-            <label style={{ display: 'block', fontSize: '0.83rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
+            <label style={{ display: 'block', fontSize: '0.83rem', fontWeight: 700, color: 'var(--slf-text-secondary)', marginBottom: '0.35rem' }}>
               Adresse email
             </label>
             <div style={{ position: 'relative' }}>
-              <Mail size={16} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+              <Mail size={16} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--slf-text-muted)' }} />
               <input
                 type="email"
                 name="email"
@@ -129,25 +136,17 @@ const LoginPage = ({ onLoginSuccess }) => {
                 placeholder="amina@smartlostfound.ma"
                 value={formData.email}
                 onChange={handleChange}
-                style={{
-                  width: '100%',
-                  padding: '0.65rem 0.85rem 0.65rem 2.45rem',
-                  borderRadius: '10px',
-                  border: '1px solid #CBD5E1',
-                  fontSize: '0.9rem',
-                  outline: 'none',
-                }}
+                style={inputStyle}
               />
             </div>
           </div>
 
-          {/* Mot de passe */}
           <div style={{ marginBottom: '1.75rem' }}>
-            <label style={{ display: 'block', fontSize: '0.83rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
+            <label style={{ display: 'block', fontSize: '0.83rem', fontWeight: 700, color: 'var(--slf-text-secondary)', marginBottom: '0.35rem' }}>
               Mot de passe
             </label>
             <div style={{ position: 'relative' }}>
-              <Lock size={16} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+              <Lock size={16} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--slf-text-muted)' }} />
               <input
                 type="password"
                 name="password"
@@ -155,19 +154,11 @@ const LoginPage = ({ onLoginSuccess }) => {
                 placeholder="Votre mot de passe"
                 value={formData.password}
                 onChange={handleChange}
-                style={{
-                  width: '100%',
-                  padding: '0.65rem 0.85rem 0.65rem 2.45rem',
-                  borderRadius: '10px',
-                  border: '1px solid #CBD5E1',
-                  fontSize: '0.9rem',
-                  outline: 'none',
-                }}
+                style={inputStyle}
               />
             </div>
           </div>
 
-          {/* Bouton Connexion */}
           <button
             type="submit"
             disabled={loading}
@@ -196,10 +187,9 @@ const LoginPage = ({ onLoginSuccess }) => {
           </button>
         </form>
 
-        {/* Lien vers Inscription */}
-        <div style={{ textAlign: 'center', marginTop: '1.75rem', fontSize: '0.86rem', color: '#64748B' }}>
-          Vous n'avez pas encore de compte ?{' '}
-          <Link to="/register" style={{ color: '#4F46E5', fontWeight: 700, textDecoration: 'none' }}>
+        <div style={{ textAlign: 'center', marginTop: '1.75rem', fontSize: '0.86rem', color: 'var(--slf-text-muted)' }}>
+          Vous n&apos;avez pas encore de compte ?{' '}
+          <Link to="/register" style={{ color: 'var(--slf-accent)', fontWeight: 700, textDecoration: 'none' }}>
             Créer un compte
           </Link>
         </div>

@@ -58,6 +58,41 @@ export const login = async (credentials) => {
  */
 export const getMyProfile = async () => {
   const { data } = await api.get('/me');
+  const token = getStoredToken();
+  if (token && data) {
+    saveSession(token, data);
+  }
+  return data;
+};
+
+/**
+ * Met à jour le profil de l'utilisateur connecté (nom complet, téléphone, avatar).
+ * @param {Object} profileData { full_name, phone, avatar_url }
+ */
+export const updateMyProfile = async (profileData) => {
+  const { data } = await api.put('/me', profileData);
+  const token = getStoredToken();
+  if (token && data) {
+    saveSession(token, data);
+  }
+  return data;
+};
+
+/**
+ * Téléverse une nouvelle photo de profil pour l'utilisateur connecté.
+ * @param {File} file
+ */
+export const uploadProfileAvatar = async (file) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  const { data } = await api.post('/me/avatar', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 20000,
+  });
+  const token = getStoredToken();
+  if (token && data) {
+    saveSession(token, data);
+  }
   return data;
 };
 
@@ -100,6 +135,8 @@ export default {
   register,
   login,
   getMyProfile,
+  updateMyProfile,
+  uploadProfileAvatar,
   saveSession,
   getStoredUser,
   getStoredToken,

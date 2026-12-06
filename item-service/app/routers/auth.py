@@ -1,19 +1,22 @@
 """
 Routeur FastAPI pour l'authentification et la gestion des utilisateurs.
 Endpoints :
-- POST /api/auth/register : Inscription d'un nouvel utilisateur
-- POST /api/auth/login    : Connexion et génération du token JWT
-- GET  /api/auth/me       : Profil de l'utilisateur connecté
-- GET  /api/auth/users    : Liste des utilisateurs inscrits (démo)
+- POST /api/auth/register   : Inscription d'un nouvel utilisateur
+- POST /api/auth/login      : Connexion et génération du token JWT
+- GET  /api/auth/me         : Profil de l'utilisateur connecté
+- PUT  /api/auth/me         : Mise à jour du profil connecté
+- POST /api/auth/me/avatar  : Téléversement de la photo de profil
+- GET  /api/auth/users      : Liste des utilisateurs inscrits (démo)
 """
 
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status, Header
+from fastapi import APIRouter, Depends, HTTPException, status, Header, UploadFile, File
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.user import User
-from app.schemas.user import UserRegister, UserLogin, UserResponse, TokenResponse
+from app.routers.items import _save_uploaded_image
+from app.schemas.user import UserRegister, UserLogin, UserResponse, UserUpdate, TokenResponse
 from app.security import hash_password, verify_password, create_access_token, decode_access_token
 
 router = APIRouter(
@@ -143,6 +146,64 @@ def get_my_profile(
     """
     Retourne les données de l'utilisateur actuellement authentifié par son token JWT.
     """
+    return current_user
+
+
+@router.put(
+    "/me",
+    response_model=UserResponse,
+    summary="Mettre à jour les informations du profil connecté"
+)
+def update_my_profile(
+    payload: UserUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Met à jour le nom complet, le téléphone ou la photo de profil de l'utilisateur connecté.
+    Seul l'utilisateur authentifié par son token JWT peut modifier son propre profil.
+    """
+    update_data = payload.model_dump(exclude_unset=True)
+
+    if "full_name" in update_data:
+        cleaned_name = (update_data["full_name"] or "").strip()
+        if len(cleaned_name) < 2:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Le nom complet doit contenir au moins 2 caractères."
+            )
+        current_user.full_name = cleaned_name
+
+    if "phone" in update_data:
+        cleaned_phone = (update_data["phone"] or "").strip()
+        current_user.phone = cleaned_phone or None
+
+    if "avatar_url" in update_data:
+        cleaned_avatar = (update_data["avatar_url"] or "").strip()
+        current_user.avatar_url = cleaned_avatar or None
+
+    db.commit()
+    db.refresh(current_user)
+    return current_user
+
+
+@router.post(
+    "/me/avatar",
+    response_model=UserResponse,
+    summary="Téléverser la photo de profil de l'utilisateur connecté"
+)
+async def upload_my_avatar(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Enregistre une photo de profil dans le stockage persistant et met à jour l'utilisateur connecté.
+    """
+    avatar_url = await _save_uploaded_image(file)
+    current_user.avatar_url = avatar_url
+    db.commit()
+    db.refresh(current_user)
     return current_user
 
 

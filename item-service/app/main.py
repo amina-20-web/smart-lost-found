@@ -17,14 +17,16 @@ from app.routers.items import router as items_router
 from app.routers.auth import router as auth_router
 
 
-def _ensure_image_url_column() -> None:
-    """Ajoute la colonne image_url si la table items existait déjà avant l'ajout des photos."""
+def _ensure_column(table_name: str, column_name: str, column_definition: str) -> None:
+    """Ajoute une colonne manquante de manière idempotente si la table existait déjà."""
     inspector = inspect(engine)
-    if "items" in inspector.get_table_names():
-        columns = {col["name"] for col in inspector.get_columns("items")}
-        if "image_url" not in columns:
+    if table_name in inspector.get_table_names():
+        columns = {col["name"] for col in inspector.get_columns(table_name)}
+        if column_name not in columns:
             with engine.begin() as conn:
-                conn.execute(text("ALTER TABLE items ADD COLUMN image_url VARCHAR(500) NULL"))
+                conn.execute(
+                    text(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {column_definition}")
+                )
 
 
 @asynccontextmanager
@@ -35,7 +37,8 @@ async def lifespan(app: FastAPI):
     """
     os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
     Base.metadata.create_all(bind=engine)
-    _ensure_image_url_column()
+    _ensure_column("items", "image_url", "VARCHAR(500) NULL")
+    _ensure_column("users", "avatar_url", "VARCHAR(500) NULL")
     yield
 
 

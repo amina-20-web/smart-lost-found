@@ -27,9 +27,30 @@ class UserResponse(BaseModel):
     full_name: str
     email: str
     phone: Optional[str] = None
+    avatar_url: Optional[str] = None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class UserUpdate(BaseModel):
+    """Données modifiables du profil utilisateur connecté (PUT /api/auth/me)."""
+    full_name: Optional[str] = Field(
+        None,
+        min_length=2,
+        max_length=120,
+        description="Nom complet de l'utilisateur"
+    )
+    phone: Optional[str] = Field(
+        None,
+        max_length=30,
+        description="Numéro de téléphone de contact"
+    )
+    avatar_url: Optional[str] = Field(
+        None,
+        max_length=500,
+        description="URL de la photo de profil"
+    )
 
 
 class TokenResponse(BaseModel):

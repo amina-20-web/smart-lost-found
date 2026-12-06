@@ -56,6 +56,7 @@ class ItemResponse(ItemBase):
     from_attributes=True permet à Pydantic de convertir directement un objet SQLAlchemy en JSON.
     """
     id: int
+    owner_name: Optional[str] = None
     status: ItemStatus
     created_at: datetime
     updated_at: datetime

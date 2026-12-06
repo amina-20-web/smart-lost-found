@@ -8,9 +8,6 @@ import {
   RefreshCw,
   SlidersHorizontal,
   Layers,
-  Calendar,
-  MapPin,
-  Tag,
   AlertCircle
 } from 'lucide-react';
 import { getAllMatches, getUserMatches } from '../services/matchingService.js';
@@ -20,7 +17,7 @@ const MatchesPage = ({ userId = 1 }) => {
   const [matches, setMatches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [filterMode, setFilterMode] = useState('all'); // 'all' or 'my'
+  const [filterMode, setFilterMode] = useState('all');
   const [minScore, setMinScore] = useState(70);
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -62,16 +59,15 @@ const MatchesPage = ({ userId = 1 }) => {
 
   return (
     <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '2rem 1.5rem 4rem' }}>
-      {/* En-tête */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem' }}>
         <div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#4F46E5', fontWeight: 700, fontSize: '0.85rem', marginBottom: '0.4rem' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: 'var(--slf-accent)', fontWeight: 700, fontSize: '0.85rem', marginBottom: '0.4rem' }}>
             <Sparkles size={16} /> SERVICE DE CORRESPONDANCE
           </div>
-          <h1 style={{ fontSize: '1.85rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+          <h1 style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--slf-text)', margin: 0 }}>
             Correspondances Détectées
           </h1>
-          <p style={{ color: '#64748B', fontSize: '0.92rem', margin: '0.35rem 0 0' }}>
+          <p style={{ color: 'var(--slf-text-muted)', fontSize: '0.92rem', margin: '0.35rem 0 0' }}>
             Consultez les rapprochements automatiques calculés entre les objets perdus et trouvés.
           </p>
         </div>
@@ -86,37 +82,35 @@ const MatchesPage = ({ userId = 1 }) => {
               gap: '0.4rem',
               padding: '0.55rem 0.95rem',
               borderRadius: '10px',
-              border: '1px solid #E2E8F0',
-              background: '#FFFFFF',
-              color: '#334155',
+              border: '1px solid var(--slf-border)',
+              background: 'var(--slf-surface)',
+              color: 'var(--slf-text-secondary)',
               fontSize: '0.85rem',
               fontWeight: 600,
               cursor: loading ? 'not-allowed' : 'pointer',
-              boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+              boxShadow: 'var(--slf-shadow-sm)',
             }}
           >
-            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Actualiser
+            <RefreshCw size={14} className={loading ? 'spin' : ''} /> Actualiser
           </button>
         </div>
       </div>
 
-      {/* Barre de Filtres */}
       <div
         style={{
-          background: '#FFFFFF',
+          background: 'var(--slf-surface)',
           borderRadius: '14px',
-          border: '1px solid #E2E8F0',
+          border: '1px solid var(--slf-border)',
           padding: '1.25rem',
           marginBottom: '1.75rem',
-          boxShadow: '0 2px 8px -2px rgba(15, 23, 42, 0.05)',
+          boxShadow: 'var(--slf-shadow-sm)',
           display: 'flex',
           flexDirection: 'column',
           gap: '1rem',
         }}
       >
         <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
-          {/* Mode Tous vs Mes Objets */}
-          <div style={{ display: 'inline-flex', background: '#F1F5F9', padding: '0.25rem', borderRadius: '10px' }}>
+          <div style={{ display: 'inline-flex', background: 'var(--slf-surface-subtle)', border: '1px solid var(--slf-border)', padding: '0.25rem', borderRadius: '10px' }}>
             <button
               onClick={() => setFilterMode('all')}
               style={{
@@ -126,9 +120,9 @@ const MatchesPage = ({ userId = 1 }) => {
                 fontSize: '0.82rem',
                 fontWeight: 700,
                 cursor: 'pointer',
-                background: filterMode === 'all' ? '#FFFFFF' : 'transparent',
-                color: filterMode === 'all' ? '#0F172A' : '#64748B',
-                boxShadow: filterMode === 'all' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
+                background: filterMode === 'all' ? 'var(--slf-surface)' : 'transparent',
+                color: filterMode === 'all' ? 'var(--slf-text)' : 'var(--slf-text-muted)',
+                boxShadow: filterMode === 'all' ? 'var(--slf-shadow-sm)' : 'none',
               }}
             >
               Tous les rapprochements
@@ -142,18 +136,17 @@ const MatchesPage = ({ userId = 1 }) => {
                 fontSize: '0.82rem',
                 fontWeight: 700,
                 cursor: 'pointer',
-                background: filterMode === 'my' ? '#FFFFFF' : 'transparent',
-                color: filterMode === 'my' ? '#0F172A' : '#64748B',
-                boxShadow: filterMode === 'my' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
+                background: filterMode === 'my' ? 'var(--slf-surface)' : 'transparent',
+                color: filterMode === 'my' ? 'var(--slf-text)' : 'var(--slf-text-muted)',
+                boxShadow: filterMode === 'my' ? 'var(--slf-shadow-sm)' : 'none',
               }}
             >
               Mes objets (Utilisateur #{userId})
             </button>
           </div>
 
-          {/* Recherche ID */}
           <div style={{ display: 'flex', alignItems: 'center', position: 'relative', minWidth: '220px' }}>
-            <Search size={15} color="#94A3B8" style={{ position: 'absolute', left: '0.75rem' }} />
+            <Search size={15} color="var(--slf-text-muted)" style={{ position: 'absolute', left: '0.75rem' }} />
             <input
               type="text"
               placeholder="Chercher ID objet ou match..."
@@ -162,7 +155,9 @@ const MatchesPage = ({ userId = 1 }) => {
               style={{
                 padding: '0.45rem 0.75rem 0.45rem 2.2rem',
                 borderRadius: '8px',
-                border: '1px solid #CBD5E1',
+                border: '1px solid var(--slf-border-strong)',
+                background: 'var(--slf-input-bg)',
+                color: 'var(--slf-text)',
                 fontSize: '0.82rem',
                 width: '100%',
                 outline: 'none',
@@ -171,11 +166,10 @@ const MatchesPage = ({ userId = 1 }) => {
           </div>
         </div>
 
-        {/* Filtres secondaires */}
-        <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', alignItems: 'center', paddingTop: '0.5rem', borderTop: '1px solid #F1F5F9' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', color: '#475569' }}>
-            <SlidersHorizontal size={14} color="#64748B" />
-            <span>Score minimal : <strong>{minScore}%</strong></span>
+        <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', alignItems: 'center', paddingTop: '0.5rem', borderTop: '1px solid var(--slf-border-subtle)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', color: 'var(--slf-text-body)' }}>
+            <SlidersHorizontal size={14} color="var(--slf-text-muted)" />
+            <span>Score minimal : <strong style={{ color: 'var(--slf-text)' }}>{minScore}%</strong></span>
             <input
               type="range"
               min="0"
@@ -183,12 +177,12 @@ const MatchesPage = ({ userId = 1 }) => {
               step="5"
               value={minScore}
               onChange={(e) => setMinScore(Number(e.target.value))}
-              style={{ marginLeft: '0.5rem', cursor: 'pointer' }}
+              style={{ marginLeft: '0.5rem', cursor: 'pointer', accentColor: '#4F46E5' }}
             />
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', color: '#475569' }}>
-            <Filter size={14} color="#64748B" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', color: 'var(--slf-text-body)' }}>
+            <Filter size={14} color="var(--slf-text-muted)" />
             <span>Statut :</span>
             <select
               value={statusFilter}
@@ -196,9 +190,10 @@ const MatchesPage = ({ userId = 1 }) => {
               style={{
                 padding: '0.3rem 0.6rem',
                 borderRadius: '6px',
-                border: '1px solid #CBD5E1',
+                border: '1px solid var(--slf-border-strong)',
                 fontSize: '0.82rem',
-                background: '#FFFFFF',
+                background: 'var(--slf-input-bg)',
+                color: 'var(--slf-text)',
               }}
             >
               <option value="ALL">Tous les statuts</option>
@@ -211,16 +206,15 @@ const MatchesPage = ({ userId = 1 }) => {
         </div>
       </div>
 
-      {/* Contenu */}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '4rem 1rem', color: '#64748B' }}>
-          <RefreshCw size={28} className="animate-spin" style={{ margin: '0 auto 0.75rem', color: '#4F46E5' }} />
+        <div style={{ textAlign: 'center', padding: '4rem 1rem', color: 'var(--slf-text-muted)' }}>
+          <RefreshCw size={28} className="spin" style={{ margin: '0 auto 0.75rem', color: 'var(--slf-accent)' }} />
           <p style={{ fontSize: '0.9rem', fontWeight: 600 }}>Calcul et chargement des correspondances...</p>
         </div>
       ) : error ? (
-        <div style={{ padding: '2rem', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: '12px', textAlign: 'center' }}>
-          <AlertCircle size={28} color="#DC2626" style={{ margin: '0 auto 0.5rem' }} />
-          <p style={{ color: '#991B1B', fontWeight: 600, margin: 0 }}>{error}</p>
+        <div style={{ padding: '2rem', background: 'var(--slf-danger-bg)', border: '1px solid var(--slf-danger-border)', borderRadius: '12px', textAlign: 'center' }}>
+          <AlertCircle size={28} color="var(--slf-danger-text)" style={{ margin: '0 auto 0.5rem' }} />
+          <p style={{ color: 'var(--slf-danger-heading)', fontWeight: 600, margin: 0 }}>{error}</p>
           <button
             onClick={loadMatches}
             style={{
@@ -239,13 +233,13 @@ const MatchesPage = ({ userId = 1 }) => {
           </button>
         </div>
       ) : filteredMatches.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '4rem 2rem', background: '#FFFFFF', border: '1px dashed #CBD5E1', borderRadius: '16px' }}>
-          <Layers size={36} color="#94A3B8" style={{ margin: '0 auto 0.75rem' }} />
-          <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#334155', margin: 0 }}>
+        <div style={{ textAlign: 'center', padding: '4rem 2rem', background: 'var(--slf-surface)', border: '1px dashed var(--slf-border-strong)', borderRadius: '16px' }}>
+          <Layers size={36} color="var(--slf-text-muted)" style={{ margin: '0 auto 0.75rem' }} />
+          <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--slf-text)', margin: 0 }}>
             Aucune correspondance trouvée
           </h3>
-          <p style={{ color: '#64748B', fontSize: '0.85rem', margin: '0.35rem 0 0' }}>
-            Aucun rapprochement ne correspond aux critères sélectionnés. Essayez d'abaisser le score minimal.
+          <p style={{ color: 'var(--slf-text-muted)', fontSize: '0.85rem', margin: '0.35rem 0 0' }}>
+            Aucun rapprochement ne correspond aux critères sélectionnés. Essayez d&apos;abaisser le score minimal.
           </p>
         </div>
       ) : (
@@ -254,41 +248,38 @@ const MatchesPage = ({ userId = 1 }) => {
             <div
               key={match.id}
               style={{
-                background: '#FFFFFF',
+                background: 'var(--slf-surface)',
                 borderRadius: '12px',
-                border: '1px solid #E2E8F0',
+                border: '1px solid var(--slf-border)',
                 padding: '1.25rem 1.5rem',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 flexWrap: 'wrap',
                 gap: '1rem',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
-                transition: 'all 0.18s ease',
+                boxShadow: 'var(--slf-shadow-sm)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
                 <ScoreBadge score={match.score} size="lg" />
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                  {/* Objet Perdu */}
-                  <div style={{ padding: '0.45rem 0.85rem', background: '#FEF2F2', border: '1px solid #FEE2E2', borderRadius: '8px' }}>
-                    <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#991B1B', textTransform: 'uppercase' }}>
+                  <div style={{ padding: '0.45rem 0.85rem', background: 'var(--slf-lost-bg)', border: '1px solid var(--slf-lost-border)', borderRadius: '8px' }}>
+                    <div style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--slf-lost-text)', textTransform: 'uppercase' }}>
                       Objet Perdu
                     </div>
-                    <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#7F1D1D' }}>
+                    <div style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--slf-lost-heading)' }}>
                       Item #{match.lostItemId}
                     </div>
                   </div>
 
-                  <ArrowRight size={16} color="#94A3B8" />
+                  <ArrowRight size={16} color="var(--slf-text-muted)" />
 
-                  {/* Objet Trouvé */}
-                  <div style={{ padding: '0.45rem 0.85rem', background: '#F0FDF4', border: '1px solid #DCFCE7', borderRadius: '8px' }}>
-                    <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#166534', textTransform: 'uppercase' }}>
+                  <div style={{ padding: '0.45rem 0.85rem', background: 'var(--slf-found-bg)', border: '1px solid var(--slf-found-border)', borderRadius: '8px' }}>
+                    <div style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--slf-found-text)', textTransform: 'uppercase' }}>
                       Objet Trouvé
                     </div>
-                    <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#14532D' }}>
+                    <div style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--slf-found-heading)' }}>
                       Item #{match.foundItemId}
                     </div>
                   </div>

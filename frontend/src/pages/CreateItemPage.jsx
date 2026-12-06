@@ -1,12 +1,10 @@
 /**
  * CreateItemPage.jsx — Smart Lost & Found
  * Formulaire de déclaration d'un objet perdu (LOST) ou trouvé (FOUND).
- * À la soumission, l'objet est enregistré dans MySQL via Item Service (port 8000)
- * et un événement ItemCreated est publié sur CloudAMQP !
  */
 
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams, Link } from 'react-router-dom';
 import {
   ArrowLeft, CheckCircle2, AlertCircle,
   Send, Image as ImageIcon, X, Upload
@@ -27,13 +25,26 @@ const CATEGORIES = [
   { value: 'OTHER', label: '📦 Autre objet' },
 ];
 
-const COMMON_COLORS = [
-  'NOIR', 'BLANC', 'BLEU', 'ROUGE', 'GRIS',
-  'VERT', 'JAUNE', 'MARRON', 'ARGENTÉ', 'DORÉ'
-];
+const inputStyle = {
+  width: '100%',
+  padding: '0.65rem 0.85rem',
+  borderRadius: '10px',
+  border: '1px solid var(--slf-border-strong)',
+  background: 'var(--slf-input-bg)',
+  color: 'var(--slf-text)',
+  fontSize: '0.9rem',
+  outline: 'none',
+};
+
+const labelStyle = {
+  display: 'block',
+  fontSize: '0.85rem',
+  fontWeight: 700,
+  color: 'var(--slf-text-secondary)',
+  marginBottom: '0.4rem',
+};
 
 const CreateItemPage = ({ userId }) => {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialType = searchParams.get('type') === 'FOUND' ? 'FOUND' : 'LOST';
 
@@ -162,15 +173,13 @@ const CreateItemPage = ({ userId }) => {
 
   return (
     <div style={{ maxWidth: '780px', margin: '0 auto', padding: '2.5rem 1.5rem 5rem' }}>
-      
-      {/* ── Bouton Retour ── */}
       <Link
         to="/"
         style={{
           display: 'inline-flex',
           alignItems: 'center',
           gap: '0.4rem',
-          color: '#64748B',
+          color: 'var(--slf-text-muted)',
           textDecoration: 'none',
           fontSize: '0.88rem',
           fontWeight: 600,
@@ -180,23 +189,22 @@ const CreateItemPage = ({ userId }) => {
         <ArrowLeft size={16} /> Retour au fil d&apos;annonces
       </Link>
 
-      {/* ── Succès : Affichage de la confirmation ── */}
       {successItem ? (
-        <div style={{ background: '#FFFFFF', border: '1px solid #BBF7D0', borderRadius: '20px', padding: '2.25rem', textAlign: 'center', boxShadow: '0 4px 20px rgba(0,0,0,0.04)' }}>
-          <div style={{ width: '60px', height: '60px', borderRadius: '50%', background: '#DCFCE7', color: '#15803D', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.25rem' }}>
+        <div style={{ background: 'var(--slf-surface)', border: '1px solid var(--slf-found-border)', borderRadius: '20px', padding: '2.25rem', textAlign: 'center', boxShadow: 'var(--slf-shadow-md)' }}>
+          <div style={{ width: '60px', height: '60px', borderRadius: '50%', background: 'var(--slf-found-bg)', color: 'var(--slf-found-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.25rem' }}>
             <CheckCircle2 size={32} />
           </div>
 
-          <h2 style={{ fontSize: '1.6rem', fontWeight: 800, color: '#0F172A', marginBottom: '0.5rem' }}>
+          <h2 style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--slf-text)', marginBottom: '0.5rem' }}>
             Annonce publiée avec succès !
           </h2>
-          
-          <p style={{ color: '#475569', fontSize: '0.95rem', maxWidth: '480px', margin: '0 auto 1.5rem' }}>
+
+          <p style={{ color: 'var(--slf-text-body)', fontSize: '0.95rem', maxWidth: '480px', margin: '0 auto 1.5rem' }}>
             Votre annonce <strong>« {successItem.title} »</strong> (#{successItem.id}) est maintenant visible dans le fil et notre moteur recherche automatiquement d&apos;éventuelles correspondances.
           </p>
 
           {resolveItemImageUrl(successItem.image_url) && (
-            <div style={{ maxWidth: '320px', margin: '0 auto 1.5rem', borderRadius: '14px', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
+            <div style={{ maxWidth: '320px', margin: '0 auto 1.5rem', borderRadius: '14px', overflow: 'hidden', border: '1px solid var(--slf-border)', background: 'var(--slf-surface-muted)' }}>
               <img src={resolveItemImageUrl(successItem.image_url)} alt={successItem.title} style={{ width: '100%', maxHeight: '220px', objectFit: 'cover', display: 'block' }} />
             </div>
           )}
@@ -220,9 +228,9 @@ const CreateItemPage = ({ userId }) => {
               style={{
                 padding: '0.7rem 1.3rem',
                 borderRadius: '10px',
-                border: '1px solid #CBD5E1',
-                background: '#FFFFFF',
-                color: '#334155',
+                border: '1px solid var(--slf-border-strong)',
+                background: 'var(--slf-surface)',
+                color: 'var(--slf-text-secondary)',
                 fontWeight: 700,
                 fontSize: '0.88rem',
                 cursor: 'pointer',
@@ -239,9 +247,9 @@ const CreateItemPage = ({ userId }) => {
                 gap: '0.4rem',
                 padding: '0.7rem 1.3rem',
                 borderRadius: '10px',
-                border: '1px solid #C7D2FE',
-                background: '#EEF2FF',
-                color: '#4338CA',
+                border: '1px solid var(--slf-accent-border)',
+                background: 'var(--slf-accent-bg)',
+                color: 'var(--slf-accent-strong)',
                 fontWeight: 700,
                 textDecoration: 'none',
                 fontSize: '0.88rem',
@@ -270,30 +278,26 @@ const CreateItemPage = ({ userId }) => {
           </div>
         </div>
       ) : (
-        /* ── Formulaire de déclaration ── */
-        <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '20px', padding: '2.25rem', boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
-          
+        <div style={{ background: 'var(--slf-surface)', border: '1px solid var(--slf-border)', borderRadius: '20px', padding: '2.25rem', boxShadow: 'var(--slf-shadow-md)' }}>
           <div style={{ marginBottom: '1.75rem' }}>
-            <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.02em' }}>
+            <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--slf-text)', letterSpacing: '-0.02em' }}>
               Déclarer un Objet
             </h1>
-            <p style={{ color: '#64748B', fontSize: '0.9rem', marginTop: '0.35rem' }}>
+            <p style={{ color: 'var(--slf-text-muted)', fontSize: '0.9rem', marginTop: '0.35rem' }}>
               Remplissez les détails ci-dessous pour lancer la détection automatique de correspondances.
             </p>
           </div>
 
           {error && (
-            <div style={{ background: '#FFF1F2', border: '1px solid #FECDD3', borderRadius: '12px', padding: '0.85rem 1rem', color: '#9F1239', fontSize: '0.88rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <div style={{ background: 'var(--slf-lost-bg)', border: '1px solid var(--slf-lost-border)', borderRadius: '12px', padding: '0.85rem 1rem', color: 'var(--slf-lost-heading)', fontSize: '0.88rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
               <AlertCircle size={18} />
               <span>{error}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit}>
-
-            {/* Type : LOST ou FOUND */}
             <div style={{ marginBottom: '1.5rem' }}>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '0.5rem' }}>
+              <label style={{ ...labelStyle, marginBottom: '0.5rem' }}>
                 Que souhaitez-vous déclarer ?
               </label>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
@@ -303,9 +307,9 @@ const CreateItemPage = ({ userId }) => {
                   style={{
                     padding: '0.9rem',
                     borderRadius: '12px',
-                    border: formData.type === 'LOST' ? '2px solid #E11D48' : '1px solid #CBD5E1',
-                    background: formData.type === 'LOST' ? '#FFF1F2' : '#FFFFFF',
-                    color: formData.type === 'LOST' ? '#BE123C' : '#64748B',
+                    border: formData.type === 'LOST' ? '2px solid #E11D48' : '1px solid var(--slf-border-strong)',
+                    background: formData.type === 'LOST' ? 'var(--slf-lost-bg)' : 'var(--slf-surface)',
+                    color: formData.type === 'LOST' ? 'var(--slf-lost-text)' : 'var(--slf-text-muted)',
                     fontWeight: 800,
                     fontSize: '0.92rem',
                     cursor: 'pointer',
@@ -315,7 +319,7 @@ const CreateItemPage = ({ userId }) => {
                     gap: '0.5rem',
                   }}
                 >
-                  🔴 J'ai perdu un objet (LOST)
+                  🔴 J&apos;ai perdu un objet (LOST)
                 </button>
 
                 <button
@@ -324,9 +328,9 @@ const CreateItemPage = ({ userId }) => {
                   style={{
                     padding: '0.9rem',
                     borderRadius: '12px',
-                    border: formData.type === 'FOUND' ? '2px solid #059669' : '1px solid #CBD5E1',
-                    background: formData.type === 'FOUND' ? '#ECFDF5' : '#FFFFFF',
-                    color: formData.type === 'FOUND' ? '#047857' : '#64748B',
+                    border: formData.type === 'FOUND' ? '2px solid #059669' : '1px solid var(--slf-border-strong)',
+                    background: formData.type === 'FOUND' ? 'var(--slf-found-bg)' : 'var(--slf-surface)',
+                    color: formData.type === 'FOUND' ? 'var(--slf-found-text)' : 'var(--slf-text-muted)',
                     fontWeight: 800,
                     fontSize: '0.92rem',
                     cursor: 'pointer',
@@ -336,16 +340,13 @@ const CreateItemPage = ({ userId }) => {
                     gap: '0.5rem',
                   }}
                 >
-                  🟢 J'ai trouvé un objet (FOUND)
+                  🟢 J&apos;ai trouvé un objet (FOUND)
                 </button>
               </div>
             </div>
 
-            {/* Titre */}
             <div style={{ marginBottom: '1.25rem' }}>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '0.4rem' }}>
-                Titre de l'objet *
-              </label>
+              <label style={labelStyle}>Titre de l&apos;objet *</label>
               <input
                 type="text"
                 name="title"
@@ -353,36 +354,18 @@ const CreateItemPage = ({ userId }) => {
                 placeholder="Ex : Sac à dos noir, Clés de voiture avec badge..."
                 value={formData.title}
                 onChange={handleChange}
-                style={{
-                  width: '100%',
-                  padding: '0.65rem 0.85rem',
-                  borderRadius: '10px',
-                  border: '1px solid #CBD5E1',
-                  fontSize: '0.9rem',
-                  outline: 'none',
-                }}
+                style={inputStyle}
               />
             </div>
 
-            {/* Catégorie & Couleur */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.25rem' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '0.4rem' }}>
-                  Catégorie *
-                </label>
+                <label style={labelStyle}>Catégorie *</label>
                 <select
                   name="category"
                   value={formData.category}
                   onChange={handleChange}
-                  style={{
-                    width: '100%',
-                    padding: '0.65rem 0.85rem',
-                    borderRadius: '10px',
-                    border: '1px solid #CBD5E1',
-                    fontSize: '0.9rem',
-                    background: '#FFFFFF',
-                    cursor: 'pointer',
-                  }}
+                  style={{ ...inputStyle, cursor: 'pointer' }}
                 >
                   {CATEGORIES.map((cat) => (
                     <option key={cat.value} value={cat.value}>
@@ -393,9 +376,7 @@ const CreateItemPage = ({ userId }) => {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '0.4rem' }}>
-                  Couleur principale *
-                </label>
+                <label style={labelStyle}>Couleur principale *</label>
                 <input
                   type="text"
                   name="color"
@@ -403,23 +384,14 @@ const CreateItemPage = ({ userId }) => {
                   placeholder="Ex : NOIR, BLEU MARINE..."
                   value={formData.color}
                   onChange={handleChange}
-                  style={{
-                    width: '100%',
-                    padding: '0.65rem 0.85rem',
-                    borderRadius: '10px',
-                    border: '1px solid #CBD5E1',
-                    fontSize: '0.9rem',
-                  }}
+                  style={inputStyle}
                 />
               </div>
             </div>
 
-            {/* Lieu & Date */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.25rem' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '0.4rem' }}>
-                  Lieu (perte ou découverte) *
-                </label>
+                <label style={labelStyle}>Lieu (perte ou découverte) *</label>
                 <input
                   type="text"
                   name="location"
@@ -427,42 +399,25 @@ const CreateItemPage = ({ userId }) => {
                   placeholder="Ex : Bibliothèque, Cafétéria, Salle A2..."
                   value={formData.location}
                   onChange={handleChange}
-                  style={{
-                    width: '100%',
-                    padding: '0.65rem 0.85rem',
-                    borderRadius: '10px',
-                    border: '1px solid #CBD5E1',
-                    fontSize: '0.9rem',
-                  }}
+                  style={inputStyle}
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '0.4rem' }}>
-                  Date de l'événement *
-                </label>
+                <label style={labelStyle}>Date de l&apos;événement *</label>
                 <input
                   type="date"
                   name="date"
                   required
                   value={formData.date}
                   onChange={handleChange}
-                  style={{
-                    width: '100%',
-                    padding: '0.65rem 0.85rem',
-                    borderRadius: '10px',
-                    border: '1px solid #CBD5E1',
-                    fontSize: '0.9rem',
-                  }}
+                  style={inputStyle}
                 />
               </div>
             </div>
 
-            {/* Description détaillée */}
             <div style={{ marginBottom: '1.5rem' }}>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '0.4rem' }}>
-                Description détaillée *
-              </label>
+              <label style={labelStyle}>Description détaillée *</label>
               <textarea
                 name="description"
                 rows="4"
@@ -470,21 +425,12 @@ const CreateItemPage = ({ userId }) => {
                 placeholder="Décrivez les signes particuliers (marques, rayures, contenu du sac, porte-clés...)"
                 value={formData.description}
                 onChange={handleChange}
-                style={{
-                  width: '100%',
-                  padding: '0.65rem 0.85rem',
-                  borderRadius: '10px',
-                  border: '1px solid #CBD5E1',
-                  fontSize: '0.9rem',
-                  lineHeight: 1.5,
-                  resize: 'vertical',
-                }}
+                style={{ ...inputStyle, lineHeight: 1.5, resize: 'vertical' }}
               />
             </div>
 
-            {/* Photo de l'objet (optionnel) */}
             <div style={{ marginBottom: '1.5rem' }}>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '0.45rem' }}>
+              <label style={{ ...labelStyle, marginBottom: '0.45rem' }}>
                 Photo de l&apos;objet (optionnel — aide la détection visuelle)
               </label>
 
@@ -499,18 +445,18 @@ const CreateItemPage = ({ userId }) => {
                     gap: '0.45rem',
                     padding: '1.35rem 1rem',
                     borderRadius: '12px',
-                    border: '2px dashed #CBD5E1',
-                    background: '#F8FAFC',
-                    color: '#475569',
+                    border: '2px dashed var(--slf-border-strong)',
+                    background: 'var(--slf-surface-muted)',
+                    color: 'var(--slf-text-body)',
                     cursor: 'pointer',
                     textAlign: 'center',
                   }}
                 >
-                  <Upload size={22} color="#4F46E5" />
-                  <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#1E293B' }}>
+                  <Upload size={22} color="var(--slf-accent)" />
+                  <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--slf-text)' }}>
                     Cliquez pour choisir une photo
                   </span>
-                  <span style={{ fontSize: '0.76rem', color: '#64748B' }}>
+                  <span style={{ fontSize: '0.76rem', color: 'var(--slf-text-muted)' }}>
                     JPG, PNG, WEBP ou GIF · Taille maximale 5 Mo
                   </span>
                   <input
@@ -527,8 +473,8 @@ const CreateItemPage = ({ userId }) => {
                     position: 'relative',
                     borderRadius: '14px',
                     overflow: 'hidden',
-                    border: '1px solid #CBD5E1',
-                    background: '#F8FAFC',
+                    border: '1px solid var(--slf-border-strong)',
+                    background: 'var(--slf-surface-muted)',
                   }}
                 >
                   <img
@@ -542,14 +488,14 @@ const CreateItemPage = ({ userId }) => {
                       alignItems: 'center',
                       justifyContent: 'space-between',
                       padding: '0.6rem 0.9rem',
-                      background: '#FFFFFF',
-                      borderTop: '1px solid #E2E8F0',
+                      background: 'var(--slf-surface)',
+                      borderTop: '1px solid var(--slf-border)',
                       fontSize: '0.8rem',
-                      color: '#475569',
+                      color: 'var(--slf-text-body)',
                     }}
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600 }}>
-                      <ImageIcon size={15} color="#4F46E5" />
+                      <ImageIcon size={15} color="var(--slf-accent)" />
                       {selectedImage?.name}
                     </span>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
@@ -559,8 +505,8 @@ const CreateItemPage = ({ userId }) => {
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '0.25rem',
-                          background: '#EEF2FF',
-                          color: '#4338CA',
+                          background: 'var(--slf-accent-bg)',
+                          color: 'var(--slf-accent-strong)',
                           padding: '0.3rem 0.65rem',
                           borderRadius: '7px',
                           fontSize: '0.78rem',
@@ -584,9 +530,9 @@ const CreateItemPage = ({ userId }) => {
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '0.25rem',
-                          border: 'none',
-                          background: '#FFF1F2',
-                          color: '#E11D48',
+                          border: '1px solid var(--slf-lost-border)',
+                          background: 'var(--slf-lost-bg)',
+                          color: 'var(--slf-lost-text)',
                           padding: '0.3rem 0.65rem',
                           borderRadius: '7px',
                           fontSize: '0.78rem',
@@ -602,12 +548,10 @@ const CreateItemPage = ({ userId }) => {
               )}
             </div>
 
-            {/* Astuce compte utilisateur */}
-            <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '0.85rem 1rem', fontSize: '0.8rem', color: '#475569', marginBottom: '1.5rem' }}>
-              Annonce publiée en tant que <strong>Utilisateur #{userId}</strong>. Dès la publication, nous recherchons automatiquement des correspondances avec les annonces d&apos;autres utilisateurs.
+            <div style={{ background: 'var(--slf-surface-muted)', border: '1px solid var(--slf-border)', borderRadius: '12px', padding: '0.85rem 1rem', fontSize: '0.8rem', color: 'var(--slf-text-body)', marginBottom: '1.5rem' }}>
+              Annonce publiée en tant que <strong style={{ color: 'var(--slf-text)' }}>Utilisateur #{userId}</strong>. Dès la publication, nous recherchons automatiquement des correspondances avec les annonces d&apos;autres utilisateurs.
             </div>
 
-            {/* Bouton de Soumission */}
             <button
               type="submit"
               disabled={submitting}
@@ -634,11 +578,9 @@ const CreateItemPage = ({ userId }) => {
                 </>
               )}
             </button>
-
           </form>
         </div>
       )}
-
     </div>
   );
 };

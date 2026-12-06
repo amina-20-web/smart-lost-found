@@ -13,7 +13,7 @@ import java.util.Locale;
 /**
  * Consommateur unique RabbitMQ pour les événements de correspondance.
  * Écoute la queue "notification.match.queue" et enregistre automatiquement
- * chaque événement MatchFoundEvent en base de données.
+ * chaque événement MatchFoundEvent de manière idempotente (sans doublon).
  */
 @Component
 public class MatchEventConsumer {
@@ -27,6 +27,11 @@ public class MatchEventConsumer {
 
     @RabbitListener(queues = RabbitMQConfig.QUEUE_NAME)
     public void handleMatchFoundEvent(MatchFoundEvent event) {
+        if (event == null || event.getUserId() == null) {
+            log.warn("[RabbitMQ] Événement MatchFoundEvent ignoré (userId absent).");
+            return;
+        }
+
         log.info("[RabbitMQ] MatchFoundEvent reçu : userId={}, lostItemId={}, foundItemId={}, score={}%",
                 event.getUserId(), event.getLostItemId(), event.getFoundItemId(), event.getScore());
 
@@ -48,14 +53,27 @@ public class MatchEventConsumer {
                     scoreValue, title, location);
         }
 
+        String title = (event.getTitle() != null && !event.getTitle().isBlank())
+                ? event.getTitle()
+                : "Nouvelle correspondance trouvée !";
+
+        String type = (event.getNotificationType() != null && !event.getNotificationType().isBlank())
+                ? event.getNotificationType().toUpperCase()
+                : "MATCHING";
+
         notificationService.createNotification(
                 event.getUserId(),
                 event.getLostItemId(),
                 event.getFoundItemId(),
+                event.getMatchId(),
                 event.getScore(),
-                message
+                type,
+                title,
+                message,
+                event.getLostItemTitle(),
+                event.getFoundItemTitle()
         );
 
-        log.info("[RabbitMQ] Notification enregistrée avec succès pour userId={}", event.getUserId());
+        log.info("[RabbitMQ] Notification traitée avec succès pour userId={}", event.getUserId());
     }
 }
