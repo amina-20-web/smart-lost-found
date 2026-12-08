@@ -1,0 +1,3 @@
+com\smartlostfound\messaging\JwtTokenVerifierTest.class
+com\smartlostfound\messaging\MessagingServiceTest.class
+com\smartlostfound\messaging\WebSocketAndControllerTest.class
