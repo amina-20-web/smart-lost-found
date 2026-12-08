@@ -1,6 +1,6 @@
 # ════════════════════════════════════════════════════════════════
 #  docker-compose.yml — Smart Lost & Found
-#  Orchestration complète : MySQL, RabbitMQ, 3 microservices, API Gateway, Frontend
+#  Orchestration complète : MySQL, RabbitMQ, microservices, API Gateway, Frontend
 #
 #  Usage :
 #    docker compose up --build          # Premier lancement (avec rebuild)
@@ -189,6 +189,46 @@ services:
       - slf-network
 
   # ══════════════════════════════════════════
+  #  messaging-service — Spring Boot (Port 8084)
+  # ══════════════════════════════════════════
+  messaging-service:
+    build:
+      context: ./messaging-service
+      dockerfile: Dockerfile
+    container_name: slf-messaging-service
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: 8084
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MESSAGING_DB_NAME:-messaging_db}?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-slf_user}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-slf_password}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672/}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-smart-lost-found-secret-token-key-master-2026-secure}
+      MATCHING_SERVICE_URI: http://matching-service:8082
+      ITEM_SERVICE_URI: http://item-service:8000
+      JAVA_OPTS: "-Xms128m -Xmx512m -XX:+UseContainerSupport"
+    ports:
+      - "${MESSAGING_SERVICE_PORT:-8084}:8084"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      matching-service:
+        condition: service_healthy
+      item-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8084/actuator/health > /dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
+    networks:
+      - slf-network
+
+  # ══════════════════════════════════════════
   #  api-gateway — Spring Cloud Gateway (Port 8080)
   # ══════════════════════════════════════════
   api-gateway:
@@ -203,6 +243,8 @@ services:
       ITEM_SERVICE_URI: http://item-service:8000
       MATCHING_SERVICE_URI: http://matching-service:8082
       NOTIFICATION_SERVICE_URI: http://notification-service:8083
+      MESSAGING_SERVICE_URI: http://messaging-service:8084
+      MESSAGING_SERVICE_WS_URI: ws://messaging-service:8084
       JAVA_OPTS: "-Xms128m -Xmx256m -XX:+UseContainerSupport"
     ports:
       - "${API_GATEWAY_PORT:-8080}:8080"
@@ -212,6 +254,8 @@ services:
       matching-service:
         condition: service_healthy
       notification-service:
+        condition: service_healthy
+      messaging-service:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:8080/actuator/health > /dev/null || exit 1"]

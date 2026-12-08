@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.user import User
 from app.routers.items import _save_uploaded_image
-from app.schemas.user import UserRegister, UserLogin, UserResponse, UserUpdate, TokenResponse
+from app.schemas.user import UserRegister, UserLogin, UserResponse, PublicUserResponse, UserUpdate, TokenResponse
 from app.security import hash_password, verify_password, create_access_token, decode_access_token
 
 router = APIRouter(
@@ -219,3 +219,24 @@ def list_users(
     Retourne la liste des utilisateurs enregistrés (sans les mots de passe).
     """
     return db.query(User).order_by(User.id.asc()).all()
+
+
+@router.get(
+    "/public/{user_id}",
+    response_model=PublicUserResponse,
+    summary="Obtenir le profil minimal public d'un utilisateur (nom et avatar)"
+)
+def get_public_user_profile(
+    user_id: int,
+    db: Session = Depends(get_db)
+):
+    """
+    Retourne uniquement l'ID, le nom complet et l'avatar pour les échanges de messagerie.
+    """
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Utilisateur introuvable."
+        )
+    return user

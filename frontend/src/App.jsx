@@ -7,7 +7,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Link, NavLink } from 'react-router-dom';
 import {
   Package, Bell, Home, Sparkles, Plus, LogOut,
-  LogIn, UserPlus, Sun, Moon
+  LogIn, UserPlus, Sun, Moon, MessageCircle
 } from 'lucide-react';
 
 import { useTheme } from './context/ThemeContext.jsx';
@@ -21,12 +21,14 @@ import CreateItemPage from './pages/CreateItemPage.jsx';
 import MatchesPage from './pages/MatchesPage.jsx';
 import MatchingDashboardPage from './pages/MatchingDashboardPage.jsx';
 import MatchDetailPage from './pages/MatchDetailPage.jsx';
+import MessagesPage from './pages/MessagesPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import EditProfilePage from './pages/EditProfilePage.jsx';
 
 import authService from './services/authService.js';
+import { getMessagingUnreadCount } from './services/messagingService.js';
 import { resolveItemImageUrl } from './services/itemService.js';
 import {
   markAsRead,
@@ -127,6 +129,7 @@ if (typeof document !== 'undefined' && !document.getElementById('slf-app-styles'
 const Navbar = ({
   notifications,
   unreadCount,
+  messageUnreadCount,
   onMarkRead,
   onMarkAllRead,
   currentUser,
@@ -214,6 +217,22 @@ const Navbar = ({
             <Sparkles size={19} />
             <span className="slf-tooltip" aria-hidden="true">Correspondances</span>
           </NavLink>
+
+          {currentUser && (
+            <NavLink
+              to="/messages"
+              aria-label={messageUnreadCount > 0 ? `Messages (${messageUnreadCount} non lus)` : 'Messages'}
+              className={({ isActive }) => `slf-icon-btn${isActive ? ' active' : ''}`}
+            >
+              <MessageCircle size={19} />
+              {messageUnreadCount > 0 && (
+                <span className="slf-icon-badge" aria-hidden="true">
+                  {messageUnreadCount > 99 ? '99+' : messageUnreadCount}
+                </span>
+              )}
+              <span className="slf-tooltip" aria-hidden="true">Messages</span>
+            </NavLink>
+          )}
 
           <NavLink
             to="/notifications"
@@ -337,7 +356,8 @@ const App = () => {
   });
 
   const [notifications, setNotifications] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [messageUnreadCount, setMessageUnreadCount] = useState(0);
+  const [loading, setLoading] = useState(() => Boolean(authService.getStoredToken()));
   const [error, setError] = useState(null);
 
   const { toasts, addToast, removeToast } = useToasts();
@@ -422,9 +442,33 @@ const App = () => {
     }
   }, [userId]);
 
-  useNotificationPolling(userId, handleNotificationsUpdate, addToast, 5000, handleError);
+  const activeAuthUserId = currentUser?.id && authService.getStoredToken() ? currentUser.id : null;
+  useNotificationPolling(activeAuthUserId, handleNotificationsUpdate, addToast, 5000, handleError);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
+
+  useEffect(() => {
+    if (!currentUser?.id || !authService.getStoredToken()) {
+      setMessageUnreadCount(0);
+      return undefined;
+    }
+    let cancelled = false;
+    const loadUnread = () => {
+      getMessagingUnreadCount()
+        .then((count) => {
+          if (!cancelled) setMessageUnreadCount(count);
+        })
+        .catch(() => {});
+    };
+    loadUnread();
+    const timer = setInterval(loadUnread, 8000);
+    window.addEventListener('slf-messaging-changed', loadUnread);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      window.removeEventListener('slf-messaging-changed', loadUnread);
+    };
+  }, [currentUser?.id]);
 
   const handleMarkRead = useCallback(async (id) => {
     try {
@@ -451,6 +495,7 @@ const App = () => {
       <Navbar
         notifications={notifications}
         unreadCount={unreadCount}
+        messageUnreadCount={messageUnreadCount}
         onMarkRead={handleMarkRead}
         onMarkAllRead={handleMarkAllRead}
         currentUser={currentUser}
@@ -484,12 +529,14 @@ const App = () => {
           <Route path="/matches" element={<MatchesPage userId={userId} />} />
           <Route path="/matches/:id" element={<MatchDetailPage />} />
           <Route path="/matches/:lostItemId/:foundItemId" element={<MatchDetailPage />} />
+          <Route path="/messages" element={<MessagesPage />} />
+          <Route path="/messages/:conversationId" element={<MessagesPage />} />
           <Route path="*" element={<HomeFeedPage />} />
         </Routes>
       </main>
 
       <footer className="slf-footer-clean">
-        Smart Lost &amp; Found © 2026 — Auth JWT · Fil d&apos;annonces · Matching CLIP · Notifications · API Gateway
+        Smart Lost &amp; Found © 2026 — Auth JWT · Fil d&apos;annonces · Matching CLIP · Messages privés · Notifications · API Gateway
       </footer>
 
       <ToastContainer toasts={toasts} onDismiss={removeToast} />

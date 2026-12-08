@@ -22,7 +22,14 @@ const MatchesPage = ({ userId = 1 }) => {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
+  const isAuthenticated = Boolean(localStorage.getItem('slf_token'));
+
   const loadMatches = async () => {
+    if (!localStorage.getItem('slf_token')) {
+      setMatches([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -206,7 +213,35 @@ const MatchesPage = ({ userId = 1 }) => {
         </div>
       </div>
 
-      {loading ? (
+      {/* Contenu */}
+      {!isAuthenticated ? (
+        <div style={{ textAlign: 'center', padding: '3.5rem 2rem', background: 'var(--slf-surface)', border: '1px solid var(--slf-border)', borderRadius: '16px', boxShadow: 'var(--slf-shadow-sm)' }}>
+          <Sparkles size={34} color="var(--slf-accent)" style={{ margin: '0 auto 0.85rem' }} />
+          <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--slf-text)', margin: '0 0 0.4rem' }}>
+            Connectez-vous pour consulter vos correspondances
+          </h2>
+          <p style={{ color: 'var(--slf-text-muted)', fontSize: '0.88rem', margin: '0 auto 1.25rem', maxWidth: '420px' }}>
+            L&apos;accès à la liste privée des correspondances est protégé par authentification JWT.
+          </p>
+          <Link
+            to="/login"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              padding: '0.65rem 1.25rem',
+              background: 'linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%)',
+              color: '#FFFFFF',
+              borderRadius: '10px',
+              fontSize: '0.86rem',
+              fontWeight: 700,
+              textDecoration: 'none',
+            }}
+          >
+            Se connecter <ArrowRight size={14} />
+          </Link>
+        </div>
+      ) : loading ? (
         <div style={{ textAlign: 'center', padding: '4rem 1rem', color: 'var(--slf-text-muted)' }}>
           <RefreshCw size={28} className="spin" style={{ margin: '0 auto 0.75rem', color: 'var(--slf-accent)' }} />
           <p style={{ fontSize: '0.9rem', fontWeight: 600 }}>Calcul et chargement des correspondances...</p>

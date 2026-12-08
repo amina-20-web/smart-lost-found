@@ -23,6 +23,15 @@ public class Notification {
     @Column(name = "match_id")
     private Long matchId;
 
+    @Column(name = "conversation_id")
+    private Long conversationId;
+
+    @Column(name = "sender_id")
+    private Long senderId;
+
+    @Column(name = "message_id")
+    private Long messageId;
+
     @Column(name = "score")
     private Double score;
 
@@ -68,14 +77,22 @@ public class Notification {
             this.createdAt = LocalDateTime.now();
         }
         if (this.type == null || this.type.isBlank()) {
-            this.type = (this.lostItemId != null || this.foundItemId != null || this.score != null)
-                    ? "MATCHING"
-                    : "GENERAL";
+            if (this.conversationId != null || this.messageId != null) {
+                this.type = "MESSAGE";
+            } else {
+                this.type = (this.lostItemId != null || this.foundItemId != null || this.score != null)
+                        ? "MATCHING"
+                        : "GENERAL";
+            }
         }
         if (this.title == null || this.title.isBlank()) {
-            this.title = "MATCHING".equalsIgnoreCase(this.type)
-                    ? "Nouvelle correspondance trouvée !"
-                    : "Notification";
+            if ("MESSAGE".equalsIgnoreCase(this.type)) {
+                this.title = "Nouveau message";
+            } else {
+                this.title = "MATCHING".equalsIgnoreCase(this.type)
+                        ? "Nouvelle correspondance trouvée !"
+                        : "Notification";
+            }
         }
     }
 
@@ -129,6 +146,9 @@ public class Notification {
 
     public String getType() {
         if (type == null || type.isBlank()) {
+            if (conversationId != null || messageId != null) {
+                return "MESSAGE";
+            }
             return (lostItemId != null || foundItemId != null || score != null) ? "MATCHING" : "GENERAL";
         }
         return type.toUpperCase();
@@ -140,6 +160,9 @@ public class Notification {
 
     public String getTitle() {
         if (title == null || title.isBlank()) {
+            if ("MESSAGE".equalsIgnoreCase(getType())) {
+                return "Nouveau message";
+            }
             return "MATCHING".equalsIgnoreCase(getType())
                     ? "Nouvelle correspondance trouvée !"
                     : "Notification";
@@ -189,5 +212,29 @@ public class Notification {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public Long getConversationId() {
+        return conversationId;
+    }
+
+    public void setConversationId(Long conversationId) {
+        this.conversationId = conversationId;
+    }
+
+    public Long getSenderId() {
+        return senderId;
+    }
+
+    public void setSenderId(Long senderId) {
+        this.senderId = senderId;
+    }
+
+    public Long getMessageId() {
+        return messageId;
+    }
+
+    public void setMessageId(Long messageId) {
+        this.messageId = messageId;
     }
 }

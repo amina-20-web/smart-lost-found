@@ -33,6 +33,15 @@ class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class PublicUserResponse(BaseModel):
+    """Profil minimal public pour la messagerie interne (sans email ni téléphone)."""
+    id: int
+    full_name: str
+    avatar_url: Optional[str] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class UserUpdate(BaseModel):
     """Données modifiables du profil utilisateur connecté (PUT /api/auth/me)."""
     full_name: Optional[str] = Field(

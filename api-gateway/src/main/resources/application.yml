@@ -40,6 +40,19 @@ spring:
           filters:
             - StripPrefix=0
 
+        # Must stay before the REST messaging route. /** alone can miss the exact handshake path.
+        - id: messaging-service-ws
+          uri: ${MESSAGING_SERVICE_WS_URI:ws://localhost:8084}
+          predicates:
+            - Path=/api/messaging/ws,/api/messaging/ws/**
+
+        - id: messaging-service
+          uri: ${MESSAGING_SERVICE_URI:http://localhost:8084}
+          predicates:
+            - Path=/api/messaging/**
+          filters:
+            - StripPrefix=0
+
 server:
   port: ${PORT:8085}
 

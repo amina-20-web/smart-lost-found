@@ -49,16 +49,18 @@ api.interceptors.response.use(
 // ─────────────────────────────────────────────────────────────────
 
 /**
- * Détermine la catégorie d'une notification ('MATCHING' ou 'GENERAL').
+ * Détermine la catégorie d'une notification.
  * @param {Object} notif
- * @returns {'MATCHING' | 'GENERAL'}
+ * @returns {'MATCHING' | 'MESSAGE' | 'GENERAL'}
  */
 export const getNotificationCategory = (notif) => {
   if (!notif) return 'GENERAL';
-  if (typeof notif.type === 'string' && notif.type.trim()) {
-    return notif.type.trim().toUpperCase() === 'MATCHING' ? 'MATCHING' : 'GENERAL';
+  const type = typeof notif.type === 'string' ? notif.type.trim().toUpperCase() : '';
+  if (type === 'MESSAGE' || notif.conversationId != null || notif.messageId != null) {
+    return 'MESSAGE';
   }
-  if (notif.lostItemId != null || notif.foundItemId != null || notif.score != null || notif.matchScore != null) {
+  if (type === 'MATCHING') return 'MATCHING';
+  if (!type && (notif.lostItemId != null || notif.foundItemId != null || notif.score != null || notif.matchScore != null)) {
     return 'MATCHING';
   }
   return 'GENERAL';

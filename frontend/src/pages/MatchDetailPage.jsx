@@ -3,6 +3,7 @@ import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import {
   Sparkles,
   ArrowLeft,
+  MessageCircle,
   CheckCircle2,
   XCircle,
   MapPin,
@@ -279,6 +280,29 @@ const MatchDetailPage = () => {
           )}
 
           <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap' }}>
+            {details.match?.id && details.match?.status !== 'REJECTED' && (
+              <button
+                type="button"
+                onClick={() => navigate(`/messages?matchId=${details.match.id}`)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  padding: '0.65rem 1.25rem',
+                  background: 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)',
+                  color: '#FFFFFF',
+                  borderRadius: '10px',
+                  border: 'none',
+                  fontSize: '0.85rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  marginRight: 'auto',
+                }}
+              >
+                <MessageCircle size={16} /> Envoyer un message
+              </button>
+            )}
+
             <button
               onClick={() => handleStatusChange('CONFIRMED')}
               disabled={updatingStatus || details.match?.status === 'CONFIRMED'}

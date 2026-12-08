@@ -1,8 +1,10 @@
 package com.smartlostfound.notification;
 
 import com.smartlostfound.notification.consumer.MatchEventConsumer;
+import com.smartlostfound.notification.consumer.MessageEventConsumer;
 import com.smartlostfound.notification.controller.NotificationController;
 import com.smartlostfound.notification.dto.MatchFoundEvent;
+import com.smartlostfound.notification.dto.MessageNotificationEvent;
 import com.smartlostfound.notification.entity.Notification;
 import com.smartlostfound.notification.repository.NotificationRepository;
 import com.smartlostfound.notification.security.JwtTokenVerifier;
@@ -126,5 +128,39 @@ class NotificationSecurityAndDeduplicationTest {
                 .andExpect(status().isForbidden());
 
         assertEquals(false, existing.isRead());
+    }
+
+    @Test
+    @DisplayName("MessageEventConsumer creates MESSAGE notification for recipient only and deduplicates by messageId")
+    void testMessageEventConsumerAndDeduplication() {
+        MessageEventConsumer consumer = new MessageEventConsumer(notificationService);
+
+        MessageNotificationEvent selfEvent = new MessageNotificationEvent();
+        selfEvent.setRecipientId(10L);
+        selfEvent.setSenderId(10L);
+        selfEvent.setConversationId(5L);
+        selfEvent.setMessageId(100L);
+        consumer.handleMessageSentEvent(selfEvent);
+        verify(notificationRepository, never()).save(any());
+
+        MessageNotificationEvent validEvent = new MessageNotificationEvent();
+        validEvent.setRecipientId(20L);
+        validEvent.setSenderId(10L);
+        validEvent.setSenderName("Alice");
+        validEvent.setConversationId(5L);
+        validEvent.setMatchId(77L);
+        validEvent.setMessageId(101L);
+        validEvent.setPreview("Bonjour !");
+        validEvent.setTitle("Nouveau message de Alice");
+
+        when(notificationRepository.findFirstByUserIdAndMessageId(20L, 101L))
+                .thenReturn(Optional.empty())
+                .thenReturn(Optional.of(new Notification(20L, null, null, null, "Alice : Bonjour !")));
+        when(notificationRepository.save(any(Notification.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        consumer.handleMessageSentEvent(validEvent);
+        consumer.handleMessageSentEvent(validEvent);
+
+        verify(notificationRepository, org.mockito.Mockito.times(1)).save(any(Notification.class));
     }
 }

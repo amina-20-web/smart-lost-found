@@ -58,6 +58,35 @@ public class NotificationService {
         return notificationRepository.save(notification);
     }
 
+    @Transactional
+    public Notification createMessageNotification(
+            Long recipientId,
+            Long senderId,
+            Long conversationId,
+            Long matchId,
+            Long messageId,
+            String title,
+            String message
+    ) {
+        if (recipientId == null || recipientId.equals(senderId)) {
+            return null;
+        }
+        if (messageId != null) {
+            Optional<Notification> existing = notificationRepository.findFirstByUserIdAndMessageId(recipientId, messageId);
+            if (existing.isPresent()) {
+                return existing.get();
+            }
+        }
+        Notification notification = new Notification(recipientId, null, null, null, message);
+        notification.setType("MESSAGE");
+        notification.setTitle(title != null && !title.isBlank() ? title : "Nouveau message");
+        notification.setConversationId(conversationId);
+        notification.setMatchId(matchId);
+        notification.setSenderId(senderId);
+        notification.setMessageId(messageId);
+        return notificationRepository.save(notification);
+    }
+
     @Transactional(readOnly = true)
     public List<Notification> getNotificationsByUserId(Long userId) {
         return notificationRepository.findByUserIdOrderByCreatedAtDesc(userId);

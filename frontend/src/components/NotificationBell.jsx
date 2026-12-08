@@ -4,9 +4,9 @@
  */
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { Bell, CheckCheck, Check, Clock, Sparkles, ExternalLink, Inbox } from 'lucide-react';
-import { formatRelativeTime } from '../services/notificationService';
+import { Link, useNavigate } from 'react-router-dom';
+import { Bell, CheckCheck, Check, Clock, Sparkles, ExternalLink, Inbox, MessageCircle } from 'lucide-react';
+import { formatRelativeTime, getNotificationCategory } from '../services/notificationService';
 
 // ── Helper couleur selon score (variables CSS adaptées Light / Dark) ──
 const getScoreMeta = (score) => {
@@ -114,6 +114,7 @@ const NotificationBell = ({
   onMarkRead,
   onMarkAllRead,
 }) => {
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [ringing, setRinging] = useState(false);
   const popoverRef = useRef(null);
@@ -248,6 +249,9 @@ const NotificationBell = ({
               recentNotifications.map((notif) => {
                 const score = notif.score ?? notif.matchScore;
                 const scoreMeta = getScoreMeta(score);
+                const category = getNotificationCategory(notif);
+                const isMatching = category === 'MATCHING';
+                const isMessage = category === 'MESSAGE';
 
                 return (
                   <div
@@ -256,6 +260,14 @@ const NotificationBell = ({
                     onClick={() => {
                       if (!notif.read && onMarkRead) onMarkRead(notif.id);
                       setOpen(false);
+                      if (isMatching && notif.lostItemId && notif.foundItemId) {
+                        const q = notif.matchId ? `?matchId=${notif.matchId}` : '';
+                        navigate(`/matches/${notif.lostItemId}/${notif.foundItemId}${q}`);
+                      } else if (isMessage) {
+                        navigate(notif.conversationId ? `/messages/${notif.conversationId}` : '/messages');
+                      } else {
+                        navigate('/notifications');
+                      }
                     }}
                   >
                     <MiniCircleGauge score={score} />
@@ -273,12 +285,14 @@ const NotificationBell = ({
                         <span
                           style={{
                             fontSize: '0.68rem', fontWeight: 800,
-                            color: scoreMeta.color,
-                            background: scoreMeta.bg,
+                            color: isMatching ? scoreMeta.color : 'var(--slf-accent)',
+                            background: isMatching ? scoreMeta.bg : 'var(--slf-accent-bg)',
                             padding: '0.08rem 0.4rem', borderRadius: 999,
+                            display: 'inline-flex', alignItems: 'center', gap: '0.25rem',
                           }}
                         >
-                          Match {score != null ? `${score.toFixed(1)}%` : 'Détecté'}
+                          {isMatching ? <Sparkles size={10} /> : isMessage ? <MessageCircle size={10} /> : <Bell size={10} />}
+                          {isMatching ? `Match ${score != null ? `${score.toFixed(1)}%` : 'Détecté'}` : isMessage ? 'Message' : 'Générale'}
                         </span>
                         <span style={{ fontSize: '0.7rem', color: 'var(--slf-text-muted)', marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '0.2rem' }}>
                           <Clock size={11} />
